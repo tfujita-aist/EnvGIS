@@ -6,5 +6,9 @@ setCesiumToken();
 
 menu();
 
-createMap('main', { readout: document.getElementById('main_position') });
-createMap('sub', { readout: document.getElementById('sub_position') });
+// createMap('main', { readout: document.getElementById('main_position') });
+// createMap('sub', { readout: document.getElementById('sub_position') });
+
+const { viewer, layerManager } = createMap('main', { readout: document.getElementById('main_position') });
+Object.assign(window, { __viewer: viewer, __LM: layerManager });
+console.info('[debug] window.__viewer set?', !!window.__viewer);

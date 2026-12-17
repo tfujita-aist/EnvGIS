@@ -1,12 +1,14 @@
 import { PointGeoJSONLayer }   from './layers/geojson-point.js';
 import { LineGeoJSONLayer }    from './layers/geojson-line.js';
+import { LineGeoJSONTileLayer }    from './layers/geojson-line-tiles.js';
 import { PolygonGeoJSONLayer } from './layers/geojson-polygon.js';
 import { UrlTemplateImageryLayer } from './layers/imagery-urltemplate.js';
 import { JmaNowcImageryLayer } from './layers/imagery-jmanowc.js';
 
 const registry = {
-  'geojson-point':   PointGeoJSONLayer,
-  'geojson-line':    LineGeoJSONLayer,
+  'geojson-point': PointGeoJSONLayer,
+  'geojson-line': LineGeoJSONLayer,
+  'geojson-line-tiles': LineGeoJSONTileLayer,
   'geojson-polygon': PolygonGeoJSONLayer,
   'imagery-urltemplate': UrlTemplateImageryLayer,
   'imagery-jmanowc': JmaNowcImageryLayer,

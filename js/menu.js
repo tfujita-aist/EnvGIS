@@ -4,7 +4,9 @@ import { LAYERS } from './layers.config.js';
 
 export function menu() {
 
-  // ===== 時刻スライダ =====
+  // ----------------------
+  // ----- 時刻スライダ -----
+  // ----------------------
   const tcRange = document.getElementById('timeRange');
   const tcLabel = document.getElementById('timeLabel');
   const tcPlay = document.getElementById('timePlay');
@@ -52,6 +54,23 @@ export function menu() {
       return [];
     }
   }
+
+  const setTimeControlsEnabled = (on) => {
+    tcRange.disabled = !on;
+    tcPlay.disabled  = !on;
+    tcPrev.disabled  = !on;
+    if (jmaSrc) {
+      jmaSrc.disabled = !on;
+    }
+    if (!on) {
+      // 時刻スライダーの位置は維持する
+      tcLabel.textContent = '--';
+    } else {
+      tcLabel.textContent = TIMES[tcCurrIdx] ? tcLabelFmt(TIMES[tcCurrIdx]) : '--';
+    }
+  };
+
+  const isJmaOn = () => !!state.map.layer.image.jma.nowc;
 
   async function fetchLiveJmaNowcTimes() {
     try {
@@ -105,7 +124,7 @@ export function menu() {
     tcRange.value = String(tcCurrIdx);
     const iso = TIMES[tcCurrIdx];
     tcLabel.textContent = iso ? tcLabelFmt(iso) : '--';
-    if (emitEvent && iso) {
+    if (emitEvent && iso && isJmaOn()) {
       scheduleEmit(iso);  // ドラッグの負荷を下げる
     }
   };
@@ -113,6 +132,9 @@ export function menu() {
   let emitT = null;
   let emitIso = null;
   const scheduleEmit = (iso) => {
+    if (!isJmaOn()) {
+      return;
+    }
     emitIso = iso;
     if (emitT) {
       return;
@@ -144,40 +166,23 @@ export function menu() {
   jmaSrc?.addEventListener('change', async () => {
     const mode = jmaSrc.value; // 'local' | 'live' | 'all'
     emit('map:layer:raster:jma_nowc:setMode', { mode });
-    TIMES = await buildTimes(mode);
-    tcRange.min = 0;
-    tcRange.max = Math.max(0, TIMES.length - 1);
-    tcRange.step = 1;
-    // 現在の tcCurrIdx が範囲外になったら末尾へ
-    setIndex(Math.min(tcCurrIdx, TIMES.length - 1), { emitEvent: true });
-  });
-  // 初期ロード
-  (async () => {
-    try {
-      const mode = jmaSrc.value || 'all';
-      emit('map:layer:raster:jma_nowc:setMode', { mode });
+    if (isJmaOn()) {  // レイヤ ON の時だけ UI を更新して通知
       TIMES = await buildTimes(mode);
-      if (!Array.isArray(TIMES) || !TIMES.length) {
-        throw new Error('times.json is empty.');
-      }
       tcRange.min = 0;
-      tcRange.max = TIMES.length - 1;
+      tcRange.max = Math.max(0, TIMES.length - 1);
       tcRange.step = 1;
-      const defaultIso = JMA_NOWC_OPTS.dateTime || TIMES[TIMES.length - 1]; // layers.config.js の dateTime or 最新
-      const j = Math.max(0, TIMES.indexOf(defaultIso));
-      setIndex(j >= 0 ? j : TIMES.length - 1, { emitEvent: false });  // 初期は emit しない
-      tcLabel.textContent = TIMES.length ? tcLabelFmt(TIMES[tcCurrIdx]) : '--';
-    } catch (e) {
-      console.error(e);
-      // フォールバック: とりあえず UI を無効化
-      tcRange.disabled = true;
-      tcPlay.disabled = true;
-      tcPrev.disabled = true;
-      tcLabel.textContent = 'times.json load error';
+      // 現在の tcCurrIdx が範囲外になったら末尾へ, レイヤ OFF の時は通知を出さない
+      setIndex(Math.min(tcCurrIdx, TIMES.length - 1), { emitEvent: isJmaOn() });
+      setTimeControlsEnabled(true);
     }
-  })();
+  });
 
-  // ===== トグルボタン =====
+  // 初期はコントロールを無効化 （レイヤ ON までは時刻取得もしない）
+  setTimeControlsEnabled(false);
+
+  // ---------------------
+  // ----- トグルボタン -----
+  // ---------------------
   const setBtn = (elm, on) => {
     if (!elm || !elm.classList) {
       return;
@@ -192,21 +197,63 @@ export function menu() {
   };
 
   const updateBtn = () => {
-    setBtn(document.querySelector('#togglePointLayer'), !!state.map.layer.point);
+    setBtn(document.querySelector('#toggleSpringWaterPointLayer'), !!state.map.layer.point.spring_water);
+    setBtn(document.querySelector('#toggleSitesPointLayer'), !!state.map.layer.point.sites);
+    setBtn(document.querySelector('#toggleTochigiStreamsLineLayer'), !!state.map.layer.line.streams.tochigi);
+    setBtn(document.querySelector('#toggleNakagawaStreamsLineLayer'), !!state.map.layer.line.streams.nakagawa);
+    setBtn(document.querySelector('#toggleTochigiWatershedPolygonLayer'), !!state.map.layer.polygon.watershed.tochigi);
+    setBtn(document.querySelector('#toggleNakagawaWatershedPolygonLayer'), !!state.map.layer.polygon.watershed.nakagawa);
+    setBtn(document.querySelector('#toggleNakagawaWatershedLineLayer'), !!state.map.layer.line.nakagawa_outline);
     setBtn(document.querySelector('#toggleTochigiAdminPolygonLayer'), !!state.map.layer.polygon.admin.tochigi);
-    setBtn(document.querySelector('#toggleGsiStdImageLayer'), !!state.map.layer.image.gsi.std);
-    setBtn(document.querySelector('#toggleGsiPaleImageLayer'), !!state.map.layer.image.gsi.pale);
-    setBtn(document.querySelector('#toggleGsiBlankImageLayer'), !!state.map.layer.image.gsi.blank);
-    setBtn(document.querySelector('#toggleGsiSeamlessImageLayer'), !!state.map.layer.image.gsi.seamless);
+    setBtn(document.querySelector('#toggleSpinup02olfLineLayer'), !!state.map.layer.line.spinup02olf);
+    setBtn(document.querySelector('#toggleSpinup02pmLineLayer'), !!state.map.layer.line.spinup02pm);
+    setBtn(document.querySelector('#toggleSpinup03olfLineLayer'), !!state.map.layer.line.spinup03olf);
+    setBtn(document.querySelector('#toggleSpinup03pmLineLayer'), !!state.map.layer.line.spinup03pm);
     setBtn(document.querySelector('#toggleJmaNowcImageLayer'), !!state.map.layer.image.jma.nowc);
     setBtn(document.querySelector('#toggleLatLon'), !!state.map.grid.latlon);
     setBtn(document.querySelector('#toggleXY'), !!state.map.grid.xy);
   };
 
-  document.querySelector('#togglePointLayer')?.addEventListener('click', () => {
-    state.map.layer.point = !state.map.layer.point;
+  document.querySelector('#toggleSpringWaterPointLayer')?.addEventListener('click', () => {
+    state.map.layer.point.spring_water = !state.map.layer.point.spring_water;
     updateBtn();
-    emit('map:layer:visible', {id: 'sites', on: state.map.layer.point});
+    emit('map:layer:visible', {id: 'spring_water', on: state.map.layer.point.spring_water});
+  });
+
+  document.querySelector('#toggleSitesPointLayer')?.addEventListener('click', () => {
+    state.map.layer.point.sites = !state.map.layer.point.sites;
+    updateBtn();
+    emit('map:layer:visible', {id: 'sites', on: state.map.layer.point.sites});
+  });
+
+  document.querySelector('#toggleTochigiStreamsLineLayer')?.addEventListener('click', () => {
+    state.map.layer.line.streams.tochigi = !state.map.layer.line.streams.tochigi;
+    updateBtn();
+    emit('map:layer:visible', {id: 'streams-tochigi', on: state.map.layer.line.streams.tochigi});
+  });
+
+  document.querySelector('#toggleNakagawaStreamsLineLayer')?.addEventListener('click', () => {
+    state.map.layer.line.streams.nakagawa = !state.map.layer.line.streams.nakagawa;
+    updateBtn();
+    emit('map:layer:visible', {id: 'streams-nakagawa', on: state.map.layer.line.streams.nakagawa});
+  });
+
+  document.querySelector('#toggleTochigiWatershedPolygonLayer')?.addEventListener('click', () => {
+    state.map.layer.polygon.watershed.tochigi = !state.map.layer.polygon.watershed.tochigi;
+    updateBtn();
+    emit('map:layer:visible', {id: 'watershed-tochigi', on: state.map.layer.polygon.watershed.tochigi});
+  });
+
+  document.querySelector('#toggleNakagawaWatershedPolygonLayer')?.addEventListener('click', () => {
+    state.map.layer.polygon.watershed.nakagawa = !state.map.layer.polygon.watershed.nakagawa;
+    updateBtn();
+    emit('map:layer:visible', {id: 'watershed-mesh-nakagawa', on: state.map.layer.polygon.watershed.nakagawa});
+  });
+
+  document.querySelector('#toggleNakagawaWatershedLineLayer')?.addEventListener('click', () => {
+    state.map.layer.line.nakagawa_outline = !state.map.layer.line.nakagawa_outline;
+    updateBtn();
+    emit('map:layer:visible', {id: 'watershed-outline-nakagawa', on: state.map.layer.line.nakagawa_outline});
   });
 
   document.querySelector('#toggleTochigiAdminPolygonLayer')?.addEventListener('click', () => {
@@ -215,69 +262,57 @@ export function menu() {
     emit('map:layer:visible', {id: 'admin-tochigi-2019', on: state.map.layer.polygon.admin.tochigi});
   });
 
-  document.querySelector('#toggleGsiStdImageLayer')?.addEventListener('click', () => {
-    state.map.layer.image.gsi.std = !state.map.layer.image.gsi.std;
-    if (state.map.layer.image.gsi.std) {
-      state.map.layer.image.gsi.pale = false;
-      state.map.layer.image.gsi.blank = false;
-      state.map.layer.image.gsi.seamless = false;
-    }
+  document.querySelector('#toggleSpinup02olfLineLayer')?.addEventListener('click', () => {
+    state.map.layer.line.spinup02olf = !state.map.layer.line.spinup02olf;
     updateBtn();
-    emit('map:layer:visible', {id: 'gsi_std', on: state.map.layer.image.gsi.std});
-    emit('map:layer:visible', {id: 'gsi_pale', on: state.map.layer.image.gsi.pale});
-    emit('map:layer:visible', {id: 'gsi_blank', on: state.map.layer.image.gsi.blank});
-    emit('map:layer:visible', {id: 'gsi_seamless', on: state.map.layer.image.gsi.seamless});
+    emit('map:layer:visible', {id: 'spinup02olf', on: state.map.layer.line.spinup02olf});
   });
 
-  document.querySelector('#toggleGsiPaleImageLayer')?.addEventListener('click', () => {
-    state.map.layer.image.gsi.pale = !state.map.layer.image.gsi.pale;
-    if (state.map.layer.image.gsi.pale) {
-      state.map.layer.image.gsi.std = false;
-      state.map.layer.image.gsi.blank = false;
-      state.map.layer.image.gsi.seamless = false;
-    }
+  document.querySelector('#toggleSpinup02pmLineLayer')?.addEventListener('click', () => {
+    state.map.layer.line.spinup02pm = !state.map.layer.line.spinup02pm;
     updateBtn();
-    emit('map:layer:visible', {id: 'gsi_std', on: state.map.layer.image.gsi.std});
-    emit('map:layer:visible', {id: 'gsi_pale', on: state.map.layer.image.gsi.pale});
-    emit('map:layer:visible', {id: 'gsi_blank', on: state.map.layer.image.gsi.blank});
-    emit('map:layer:visible', {id: 'gsi_seamless', on: state.map.layer.image.gsi.seamless});
+    emit('map:layer:visible', {id: 'spinup02pm', on: state.map.layer.line.spinup02pm});
   });
 
-  document.querySelector('#toggleGsiBlankImageLayer')?.addEventListener('click', () => {
-    state.map.layer.image.gsi.blank = !state.map.layer.image.gsi.blank;
-    if (state.map.layer.image.gsi.blank) {
-      state.map.layer.image.gsi.std = false;
-      state.map.layer.image.gsi.pale = false;
-      state.map.layer.image.gsi.seamless = false;
-    }
+  document.querySelector('#toggleSpinup03olfLineLayer')?.addEventListener('click', () => {
+    state.map.layer.line.spinup03olf = !state.map.layer.line.spinup03olf;
     updateBtn();
-    emit('map:layer:visible', {id: 'gsi_std', on: state.map.layer.image.gsi.std});
-    emit('map:layer:visible', {id: 'gsi_pale', on: state.map.layer.image.gsi.pale});
-    emit('map:layer:visible', {id: 'gsi_blank', on: state.map.layer.image.gsi.blank});
-    emit('map:layer:visible', {id: 'gsi_seamless', on: state.map.layer.image.gsi.seamless});
+    emit('map:layer:visible', {id: 'spinup03olf', on: state.map.layer.line.spinup03olf});
   });
 
-  document.querySelector('#toggleGsiSeamlessImageLayer')?.addEventListener('click', () => {
-    state.map.layer.image.gsi.seamless = !state.map.layer.image.gsi.seamless;
-    if (state.map.layer.image.gsi.seamless) {
-      state.map.layer.image.gsi.std = false;
-      state.map.layer.image.gsi.pale = false;
-      state.map.layer.image.gsi.blank = false;
-    }
+  document.querySelector('#toggleSpinup03pmLineLayer')?.addEventListener('click', () => {
+    state.map.layer.line.spinup03pm = !state.map.layer.line.spinup03pm;
     updateBtn();
-    emit('map:layer:visible', {id: 'gsi_std', on: state.map.layer.image.gsi.std});
-    emit('map:layer:visible', {id: 'gsi_pale', on: state.map.layer.image.gsi.pale});
-    emit('map:layer:visible', {id: 'gsi_blank', on: state.map.layer.image.gsi.blank});
-    emit('map:layer:visible', {id: 'gsi_seamless', on: state.map.layer.image.gsi.seamless});
+    emit('map:layer:visible', {id: 'spinup03pm', on: state.map.layer.line.spinup03pm});
   });
 
   document.querySelector('#toggleJmaNowcImageLayer')?.addEventListener('click', () => {
     state.map.layer.image.jma.nowc = !state.map.layer.image.jma.nowc;
     updateBtn();
     emit('map:layer:visible', {id: 'jma_nowc', on: state.map.layer.image.jma.nowc});
-    // スライダーで選ばれている日時を適用
-    if (state.map.layer.image.jma.nowc && TIMES[tcCurrIdx]) {
-      emit('map:time', { isoString: TIMES[tcCurrIdx] });
+    if (state.map.layer.image.jma.nowc) {
+      // ON の場合は、時刻をロードして UI を有効化し、現在のスライダー位置の日時で表示
+      (async () => {
+        const mode = jmaSrc.value || 'all';
+        emit('map:layer:raster:jma_nowc:setMode', { mode });
+        TIMES = await buildTimes(mode);
+        tcRange.min = 0;
+        tcRange.max = Math.max(0, TIMES.length - 1);
+        tcRange.step = 1;
+        if (TIMES.length) {
+          // 既存の tcCurrIdx を範囲内にクランプし、その時刻で表示＆通知
+          const idx = Math.max(0, Math.min(tcCurrIdx, TIMES.length - 1));
+          setIndex(idx, { emitEvent: true });
+          setTimeControlsEnabled(true);
+        } else {
+          // 取得できなかった場合は UI を無効化
+          setTimeControlsEnabled(false);
+        }
+      })();
+    } else {
+      // OFF の場合は、再生を停止して UI を無効化
+      setPlaying(false);
+      setTimeControlsEnabled(false);
     }
   });
 
@@ -306,4 +341,5 @@ export function menu() {
   });
 
   updateBtn();
+  setTimeControlsEnabled(!!state.map.layer.image.jma.nowc); // 初期状態反映 （OFF　の想定）
 }

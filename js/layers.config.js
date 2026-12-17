@@ -1,26 +1,137 @@
 export const LAYERS = [
   {
-    id: 'sites',
+    id: 'spring_water',
     type: 'geojson-point',
     isHome: true,
+    options: {
+      url: 'dat/point/spring_water.geojson',
+      labelProp: 'name',
+      font: '16px sans-serif',
+      pixelSize: 12,
+      color: '#7efff9ff',
+      outlineColor: '#01579b'
+    }
+  },
+  {
+    id: 'sites',
+    type: 'geojson-point',
     options: {
       url: 'dat/point/sites.geojson',
       labelProp: 'name',
       pixelSize: 10,
-      color: '#1976d2'
+      color: '#1976d2',
+      visible: false
     }
   },
   // {
-  //   id: 'gw_streamlines',
-  //   type: 'geojson-line',
+  //   id: 'streams',
+  //   type: 'geojson-line-tiles',
   //   options: {
-  //     url: 'dat/line/gw_streamlines.geojson',
-  //     color: '#38bdf8',
-  //     width: 2,
+  //     urlTemplate: 'dat/polyline/streams/tiles/{z}/{x}/{y}.geojson',
+  //     minZoom: 6,
+  //     maxZoom: 13,
+  //     tileBuffer: 0,
   //     clampToGround: true,
+  //     color: '#63b3ff',
+  //     width: 1.2,
+  //     widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.2],[300_000, 0.7]] },
+  //     // visibleHeightRange: [0, 500_000],
+  //     // getColor: (props) => props?.RVLEVEL === 1 ? '#4ea9ff' : '#90cdf4',
+  //     // getWidth: (props) => props?.RVLEVEL === 1 ? 2.0 : 1.0,
   //     visible: false
   //   }
   // },
+  {
+    id: 'streams-tochigi',
+    type: 'geojson-line',
+    options: {
+      url: 'dat/polyline/streams_Tochigi.geojson',
+      color: '#38bdf8',
+      width: 1,
+      clampToGround: true,
+      // getColor: (props) => props?.RVLEVEL === 1 ? '#4ea9ff' : '#90cdf4',
+      // getWidth: (props) => props?.RVLEVEL === 1 ? 2.0 : 1.0,
+      widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+      // visibleHeightRange: [0, 500_000],
+      minWidthPx: 1.0,
+      visible: false,
+      debug: true
+    }
+  },
+  {
+    id: 'streams-nakagawa',
+    type: 'geojson-line',
+    options: {
+      url: 'dat/polyline/nakagawa_streams.geojson',
+      color: '#1DEEFF',
+      width: 0.5,
+      clampToGround: true,
+      getWidth: (p) => String(p?.W05_004 ?? '').trim() === '那珂川' ? 3.0 : 0.5,  // 那珂川を太く、それ以外は細く
+      // widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+      widthScaleByHeight: { stops: [[  5_000, 3.0],[ 50_000, 2.0],[300_000, 1.0]] }, // 倍率
+      minWidthPx: 0.5,
+      visible: false,
+      debug: true
+    }
+  },
+  {
+    id: 'watershed-tochigi',
+    type: 'geojson-polygon',
+    options: {
+      url: 'dat/polygon/watershed_basins_Tochigi_W07_003_clipped.geojson',
+      outline: true,
+      outlineColor: '#000000',
+      outlineWidth: 0.8,
+      clampToGround: false,
+      fillOpacity: 0.35,
+      getFill: (p) => {
+        const key = p?.W07_003 || '';
+        let h = 0;
+        for (let i = 0; i < String(key).length; i++) {
+          h = (h*31 + String(key).charCodeAt(i)) % 360;
+        }
+        return `hsl(${h},70%,70%)`;
+      },
+      // labelProp: 'W07_005',
+      visible: false
+    }
+  },
+  {
+    id: 'watershed-mesh-nakagawa',
+    type: 'geojson-polygon',
+    options: {
+      url: 'dat/polygon/nakagawa_mesh.geojson',
+      outline: true,
+      outlineColor: '#000000',
+      outlineWidth: 0.8,
+      clampToGround: false,
+      fillOpacity: 0.35,
+      getFill: (p) => {
+        const key = p?.W07_003 || '';
+        let h = 0;
+        for (let i = 0; i < String(key).length; i++) {
+          h = (h*31 + String(key).charCodeAt(i)) % 360;
+        }
+        return `hsl(${h},70%,70%)`;
+      },
+      // labelProp: 'W07_005',
+      visible: false
+    }
+  },
+  {
+    id: 'watershed-outline-nakagawa',
+    type: 'geojson-line',
+    options: {
+      url: 'dat/polyline/nakagawa_outline.geojson',
+      color: '#ffff00',
+      width: 1,
+      clampToGround: true,
+      widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+      minWidthPx: 1.0,
+      visible: false,
+      debug: true
+    }
+  },
   {
     id: 'admin-tochigi-2019',
     type: 'geojson-polygon',
@@ -38,50 +149,116 @@ export const LAYERS = [
     }
   },
   {
-    id: 'gsi_std',
-    type: 'imagery-urltemplate',
+    id: 'spinup02olf',
+    type: 'geojson-line',
     options: {
-      urlTemplate: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
-      credit: '地理院地図 標準地図',
-      opacity: 1.0,
-      visible: false
+      url: 'dat/polyline/spinup_02o.olf.streamtraces.formatSurface.directionForward.seed2000.xy.Mapshaper-Simplify0.05-precision1e-4.json',
+      color: '#00ffff',
+      width: 1,
+      clampToGround: true,
+      widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+      minWidthPx: 1.0,
+      visible: false,
+      debug: true
+    }
+  },
+  // {
+  //   id: 'spinup02pm',
+  //   type: 'geojson-line',
+  //   options: {
+  //     url: 'dat/polyline/spinup_02o.pm.0014.geojson',
+  //     color: '#0000ff',
+  //     width: 1,
+  //     clampToGround: false,
+  //     underground: {
+  //       enabled: true,
+  //       depthFailColor: '#ff2d55',  // 地形に隠れた部分の色（縁取り的に見える）
+  //       globeAlpha: 0.35,             // 地形半透明
+  //       heightOffset: 0               // 必要なら +/− 数十 m で微調整
+  //     },
+  //     widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+  //     minWidthPx: 1.0,
+  //     visible: false,
+  //     debug: true
+  //   }
+  // },
+  {
+    id: 'spinup02pm',
+    type: 'geojson-line',
+    options: {
+      url: 'dat/polyline/spinup_02o.pm.streamtraces.formatSurface.directionForward.seed5000.xy.Mapshaper-Simplify0.05-precision1e-4.json',
+      color: '#0000ff',
+      width: 1,
+      clampToGround: true,
+      widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+      minWidthPx: 1.0,
+      visible: false,
+      debug: true
     }
   },
   {
-    id: 'gsi_pale',
-    type: 'imagery-urltemplate',
+    id: 'spinup03olf',
+    type: 'geojson-line',
     options: {
-      urlTemplate: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
-      credit: '地理院地図 淡色地図',
-      opacity: 1.0,
-      visible: false
+      url: 'dat/polyline/spinup_03o.olf.streamtraces.formatSurface.directionForward.seed2000.xy.Mapshaper-Simplify0.05-precision1e-4.json',
+      color: '#00ffff',
+      width: 1,
+      clampToGround: true,
+      widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+      minWidthPx: 1.0,
+      visible: false,
+      debug: true
     }
   },
+  // {
+  //   id: 'spinup03pm',
+  //   type: 'geojson-line',
+  //   options: {
+  //     url: 'dat/polyline/spinup_03o.pm.0014.geojson',
+  //     color: '#0000ff',
+  //     width: 1,
+  //     clampToGround: false,
+  //     underground: {
+  //       enabled: true,
+  //       depthFailColor: '#ff2d55',  // 地形に隠れた部分の色（縁取り的に見える）
+  //       globeAlpha: 0.35,             // 地形半透明
+  //       heightOffset: 0               // 必要なら +/− 数十 m で微調整
+  //     },
+  //     widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+  //     minWidthPx: 1.0,
+  //     visible: false,
+  //     debug: true
+  //   }
+  // },
   {
-    id: 'gsi_blank',
-    type: 'imagery-urltemplate',
+    id: 'spinup03pm',
+    type: 'geojson-line',
     options: {
-      urlTemplate: 'https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png',
-      credit: '地理院地図 白地図',
-      opacity: 1.0,
-      visible: false
+      url: 'dat/polyline/spinup_03o.pm.streamtraces.formatSurface.directionForward.seed5000.xy.Mapshaper-Simplify0.05-precision1e-4.json',
+      color: '#0000ff',
+      width: 1,
+      clampToGround: true,
+      widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+      minWidthPx: 1.0,
+      visible: false,
+      debug: true
     }
   },
-  {
-    id: 'gsi_seamless',
-    type: 'imagery-urltemplate',
-    options: {
-      urlTemplate: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',
-      credit: '地理院地図 写真',
-      opacity: 1.0,
-      visible: false
-    }
-  },
+  // {
+  //   id: 'gsi_std',
+  //   type: 'imagery-urltemplate',
+  //   options: {
+  //     urlTemplate: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
+  //     credit: '地理院地図 標準地図',
+  //     opacity: 1.0,
+  //     visible: false
+  //   }
+  // },
   {
     id: 'jma_nowc',
     type: 'imagery-jmanowc',
     options: {
-      dateTime: '2025-09-01T00:00:00Z',  // データは UTC なので UTC ISO (末尾 Z 付き) とする
+      // dateTime: '2025-09-01T00:00:00Z',  // データは UTC なので UTC ISO (末尾 Z 付き) とする
       mode: 'all',
       localPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{dd}/{hh}/{minsec}/{z}/{x}/{y}.png',
       localTimesPath: 'dat/times.json',

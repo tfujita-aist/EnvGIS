@@ -13,49 +13,117 @@ export class PolygonGeoJSONLayer extends GeoJSONLayerBase {
       outlineOnTerrain = true,
       labelProp,
       labelFont = '12px sans-serif',
-      height
-    } = this.options;
-    for (const e of ds.entities.values) {
+      height, // 明示的に高さを与える場合　（未指定なら地表）
+      // 属性でスタイルを決めるフック
+      // いずれも戻り値は Cesium.Color | '#rrggbb' | 'rgba(...)' | number | undefined
+      getFill = null,
+      getOutlineColor = null,
+      getFillOpacity = null
+    } = this.options || {};
+    const toColor = (c, fallback = '#000') => {
+      if (c instanceof Cesium.Color) {
+        return c;
+      }
+      if (typeof c === 'string') {
+        return Cesium.Color.fromCssColorString(c);
+      }
+      return Cesium.Color.fromCssColorString(fallback);
+    };
+    const resolveProps = (props) =>
+      new Proxy({}, {
+        get(_tgt, key) {
+          const v = props?.[key];
+          return (v && typeof v.getValue === 'function') ? v.getValue(t) : v;
+        }
+      }
+    );
+    const getHierarchy = (poly) => {
+      if (!poly) {
+        return null;
+      }
+      const h = poly.hierarchy ?? poly.positions;
+      if (!h) {
+        return null;
+      }
+      return (typeof h.getValue === 'function') ? h.getValue(t) : h;
+    };
+    const ents = [...ds.entities.values];
+    const extraOutlines = [];
+    for (const e of ents) {
+      if (!e.polygon) {
+        continue;
+      }
       e.point = undefined;
       e.label = undefined;
       e.polyline = undefined;
+      const propsResolved = resolveProps(e.properties);
+      // フィル/アウトライン計算 （属性優先 > 既定）
+      const fillColorVal = getFill ? (getFill(propsResolved) ?? fill) : fill;
+      const outlineColorVal = getOutlineColor ? (getOutlineColor(propsResolved) ?? outlineColor) : outlineColor;
+      const fillOpacityVal0 = getFillOpacity ? (getFillOpacity(propsResolved) ?? fillOpacity) : fillOpacity;
+      const fillOpacityVal = Math.max(0, Math.min(1, Number(fillOpacityVal0)));
+      // GeoJSON の階層を引き継ぎ
+      const hierarchy = e.polygon?.hierarchy || e.polygon?.positions;
+      // ポリゴン本体
       e.polygon = new Cesium.PolygonGraphics({
-        hierarchy: e.polygon?.hierarchy || e.polygon?.positions,
-        material: Cesium.Color.fromCssColorString(fill).withAlpha(fillOpacity),
-        outline: !clampToGround && outline && height !== undefined, // 地形に貼り付ける場合は outline を無効 （ワーニング回避）
-        outlineColor: Cesium.Color.fromCssColorString(outlineColor),
+        hierarchy: hierarchy,
+        material: toColor(fillColorVal, fill).withAlpha(fillOpacityVal),
+        outline: !clampToGround && outline && height !== undefined, // clampToGround の場合は outline 無効 （Cesium の仕様上ワーニング回避）
+        outlineColor: toColor(outlineColorVal, outlineColor),
         outlineWidth,
         height
       });
       // clamp 中にアウトラインを出す場合
       if (clampToGround && outline && outlineOnTerrain) {
-        const hier = e.polygon.hierarchy.getValue(t);
-        const rings = [hier.positions, ...(hier.holes || []).map(h => h.positions)];
-        rings.forEach((ring) => {
-          if (!ring || ring.length < 2) {
-            return;
+        const hier = getHierarchy(e.polygon);
+        if (hier) {
+          const rings = [];
+          if (Array.isArray(hier)) {
+            rings.push(hier);
+          } else if (hier.positions) {
+            rings.push(hier.positions);
+            if (Array.isArray(hier.holes)) {
+              for (const h of hier.holes) {
+                if (h?.positions?.length) {
+                  rings.push(h.positions);
+                }
+              }
+            }
           }
-          const closed = ring[0] === ring[ring.length - 1]
-                       ? ring
-                       : [...ring, ring[0]];
-          // 同じ Entity に polyline をぶら下げる （複数リングは簡易に1本ずつ）
-          (e.polyline ??= new Cesium.PolylineGraphics()).positions = closed;
-          e.polyline.width = outlineWidth;
-          e.polyline.clampToGround = true;
-          e.polyline.material = Cesium.Color.fromCssColorString(outlineColor);
-        });
+          for (const ring of rings) {
+            if (!Array.isArray(ring) || ring.length < 2) {
+              continue;
+            }
+            const closed = (ring[0] === ring[ring.length - 1]) ? ring : [...ring, ring[0]];
+            extraOutlines.push({
+              polyline: new Cesium.PolylineGraphics({
+                positions: closed,
+                width: outlineWidth,
+                clampToGround: true,
+                material: toColor(outlineColorVal, outlineColor)
+              }),
+              show: e.show
+            });
+          }
+        }
       }
       // ラベル
       if (labelProp && e.properties?.[labelProp]) {
-        // ポリゴンの代表点（BoundingSphere の中心を使用）
-        const hier = e.polygon.hierarchy.getValue(t);
-        const positions = hier?.positions || [];
+        const hier = getHierarchy(e.polygon);
+        let positions = [];
+        if (Array.isArray(hier)) {
+          positions = hier;
+        } else if (hier?.positions) {
+          positions = hier.positions;
+        }
         if (positions.length) {
           const centerCartesian = Cesium.BoundingSphere.fromPoints(positions).center;
           const centerCarto = Cesium.Ellipsoid.WGS84.cartesianToCartographic(centerCartesian);
           e.position = Cesium.Cartesian3.fromRadians(centerCarto.longitude, centerCarto.latitude, 0);
+          const raw = e.properties[labelProp];
+          const textVal = (raw && typeof raw.getValue === 'function') ? raw.getValue(t) : raw || '';
           e.label = new Cesium.LabelGraphics({
-            text: e.properties[labelProp].getValue(t) || '',
+            text: String(textVal),
             font: labelFont,
             fillColor: Cesium.Color.BLACK,
             outlineColor: Cesium.Color.WHITE,
@@ -67,6 +135,10 @@ export class PolygonGeoJSONLayer extends GeoJSONLayerBase {
           });
         }
       }
+    }
+    // 追加のアウトラインを一括で注入
+    for (const ent of extraOutlines) {
+      ds.entities.add(ent);
     }
   }
 }

@@ -6,7 +6,11 @@ export class GeoJSONLayerBase extends BaseLayer {
       url,
       clampToGround = false
     } = this.options;
-    this.ds = await Cesium.GeoJsonDataSource.load(url, { clampToGround });
+    const is2D = this.viewer?.scene?.mode === Cesium.SceneMode.SCENE2D;
+    const clampOpt = !!(this.options?.clampToGround);
+    const clampForLoad = is2D ? false : clampOpt;  // 2D では強制OFF
+    this.ds = await Cesium.GeoJsonDataSource.load(url, { clampToGround: clampForLoad });
+    // this.ds = await Cesium.GeoJsonDataSource.load(url, { clampToGround });
     this.viewer.dataSources.add(this.ds);
     this._styleEntities?.(this.ds);
   }

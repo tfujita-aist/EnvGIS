@@ -163,7 +163,11 @@ export class JmaNowcImageryLayer extends BaseLayer {
     return chosen;
   }
   _currentUrlTemplate(isoOpt) {
-    const partsUTC = normalizeDateTime(isoOpt ?? this.options.dateTime, { useUTC: true });
+    const dt = (isoOpt ?? this.options.dateTime);
+    if (!dt) {
+      return null;
+    }
+    const partsUTC = normalizeDateTime(dt, { useUTC: true });
     const stamp = parts2Stamp(partsUTC);
     const mode = (this.options.mode || 'all').toLowerCase();
     const localUrl = this.options.localPathTemplate
@@ -207,6 +211,12 @@ export class JmaNowcImageryLayer extends BaseLayer {
     });
   }
   async _applyProvider(url, level) {
+    if (!url) {
+      this._removeAllLayers();
+      this._currentKey = null;
+      this._activeLevel = level ?? this._activeLevel;
+      return;
+    }
     const key = `${url}|z${level}`;
     if (this._currentKey === key && this._currentLayer) {
       return;
@@ -363,14 +373,19 @@ export class JmaNowcImageryLayer extends BaseLayer {
     this.provider = null;
   }
   async _create() {
-    if (this.options.dateTime === undefined) {
-      throw new Error('dateTime is required for imagery-jmanowc layer.');
-    }
-    const url = this._currentUrlTemplate(this.options.dateTime);
     const level = this._estimateViewLevel();
-    this._applyProvider(url, level);
+    this._activeLevel = level;
+    if (this._visible) {
+      const url = this._currentUrlTemplate(this.options.dateTime);
+      if (url) {
+        this._applyProvider(url, level);
+      }
+    }
     // カメラ移動終了ごとに、必要ならレベルだけ入れ替え（プロバイダ再生成）
     this._moveEndHandler = () => {
+      if (!this._visible) { // 可視のときだけ
+        return;
+      }
       const snapped = this._estimateViewLevel();
       if (snapped !== this._activeLevel) {
         this._applyProvider(this._currentUrlTemplate(this.options.dateTime), snapped);
@@ -385,12 +400,10 @@ export class JmaNowcImageryLayer extends BaseLayer {
       this._removeAllLayers();
       return;
     }
-    // ON のときは current/pending があれば show=true
-    if (this._currentLayer) {
-      this._currentLayer.show = true;
-    }
-    if (this._pendingLayer) {
-      this._pendingLayer.show = true;
+    const url = this._currentUrlTemplate(this.options.dateTime);
+    const lvl = this._activeLevel ?? this._estimateViewLevel();
+    if (url) {
+      this._applyProvider(url, lvl);
     }
   }
   _applyOpacity(alpha) {
@@ -420,7 +433,7 @@ export class JmaNowcImageryLayer extends BaseLayer {
       return;
     }
     this.options.dateTime = newTime;
-    if (!this.viewer) {
+    if (!this.viewer || !this._visible) {
       return;
     }
     const url = this._currentUrlTemplate(newTime);
@@ -429,7 +442,7 @@ export class JmaNowcImageryLayer extends BaseLayer {
   }
   async setMode(mode) {
     this.options.mode = mode;
-    if (!this.viewer) {
+    if (!this.viewer || !this._visible || !this.options.dateTime) {
       return;
     }
     const url = this._currentUrlTemplate(this.options.dateTime);
@@ -441,7 +454,7 @@ export class JmaNowcImageryLayer extends BaseLayer {
     this._timeCatalog.local = toSet(local);
     this._timeCatalog.live  = toSet(live);
     // カタログ更新に合わせて、現在時刻のURLを再評価
-    if (this.viewer) {
+    if (this.viewer && this._visible && this.options.dateTime) {
       const url = this._currentUrlTemplate(this.options.dateTime);
       const lvl = this._activeLevel ?? this._estimateViewLevel();
       this._applyProvider(url, lvl);

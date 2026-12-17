@@ -24,9 +24,10 @@ export function createCesiumViewer(mapRoot, options = {}) {
     baseLayerPicker: true,
     navigationHelpButton: false,
     fullscreenButton: true,
-    infoBox: false,
-    selectionIndicator: false
+    infoBox: true,
+    selectionIndicator: true
   });
+  customizeCesium();
   const scene = viewer.scene;
   const camera = viewer.camera;
   const ellipsoid = scene.globe.ellipsoid;
@@ -37,6 +38,152 @@ export function createCesiumViewer(mapRoot, options = {}) {
   }
   scene.requestRender();  // 初回の強制レンダ
 
+  // ----------------------------
+  // ----- Cesium カスタマイズ -----
+  // ----------------------------
+  function customizeCesium() {
+    customizeSelectBaseMap();
+  }
+  function customizeSelectBaseMap() {
+    addGsiBaseMap();
+    addOtherBaseMap();
+  }
+  function createProviderViewModel(opts) {
+    return new Cesium.ProviderViewModel({
+      name: opts.name,
+      ...(opts.tooltip != null ? { tooltip: opts.tooltip } : {}),
+      ...(opts.iconUrl != null ? { iconUrl: opts.iconUrl } : {}),
+      ...(opts.category != null ? { category: opts.category } : {}),
+      creationFunction: () =>
+        new Cesium.UrlTemplateImageryProvider({
+          url: opts.url,
+          ...(opts.subdomains != null ? { subdomains: opts.subdomains } : {}),
+          ...(opts.maximumLevel != null ? { maximumLevel: opts.maximumLevel } : {}),
+          tilingScheme: new Cesium.WebMercatorTilingScheme(),
+          ...(opts.credit != null ? { credit: opts.credit } : {})
+        }),
+    });
+  }
+  function addGsiBaseMap() {
+    const credit = new Cesium.Credit('<a target="_blank" rel="noopener" href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>');
+    const gsiVMs = [
+      createProviderViewModel({
+        name: '標準地図',
+        tooltip: '国土地理院 標準地図',
+        iconUrl: './res/img/icon/gsiStd.png',
+        category: '地理院タイル',
+        url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
+        maximumLevel: 18,
+        credit: credit
+      }),
+      createProviderViewModel({
+        name: '淡色地図',
+        tooltip: '国土地理院 淡色地図',
+        iconUrl: './res/img/icon/gsiPale.png',
+        category: '地理院タイル',
+        url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
+        maximumLevel: 18,
+        credit: credit
+      }),
+      createProviderViewModel({
+        name: '白地図',
+        tooltip: '国土地理院 白地図',
+        iconUrl: './res/img/icon/gsiBlank.png',
+        category: '地理院タイル',
+        url: 'https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png',
+        maximumLevel: 14,
+        credit: credit
+      }),
+      createProviderViewModel({
+        name: 'シームレス',
+        tooltip: '国土地理院 シームレス',
+        iconUrl: './res/img/icon/gsiSeamless.jpg',
+        category: '地理院タイル',
+        url: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',
+        maximumLevel: 18,
+        credit: credit
+      })
+    ];
+    const pickerVM = viewer.baseLayerPicker.viewModel;  // 既定の候補に GSI を追加
+    pickerVM.imageryProviderViewModels.unshift(...gsiVMs);  // 先頭に並べたいので unshift
+    // 起動時に GSI 標準地図を選択したい場合は以下を有効化
+    // pickerVM.selectedImagery = gsiVMs[0];
+  }
+  function addOtherBaseMap() {
+    addEsriBaseMap();
+    addOtmBaseMap();
+    addMieruneBaseMap();
+  }
+  function addEsriBaseMap() {
+    const blp = viewer.baseLayerPicker.viewModel;
+    const list = blp.imageryProviderViewModels;
+    const esriVMs = [
+      createProviderViewModel({
+        name: 'Esri World Street Map',
+        tooltip: 'This worldwide street map presents highway-level data for the world. Street-level data includes the United States; much of Canada; Mexico; Europe; Japan; Australia and New Zealand; India; South America and Central America; Africa; and most of the Middle East. This comprehensive street map includes highways, major roads, minor roads, one-way arrow indicators, railways, water features, administrative boundaries, cities, parks, and landmarks, overlaid on shaded relief imagery for added context. The map also includes building footprints for selected areas. Coverage is provided down to ~1:4k with ~1:1k and ~1:2k data available in select urban areas. The street map was developed by Esri using Esri basemap data, Garmin basemap layers, U.S. Geological Survey (USGS) elevation data, Intact Forest Landscape (IFL) data for the world; HERE data for Europe, Australia and New Zealand, North America, South America and Central America, Africa, India, and most of the Middle East; OpenStreetMap contributors for select countries in Africa and Pacific Islands; NGCC data for China; and select data from the GIS user community. For more information on this map, including the terms of use, visit us online at https://goto.arcgisonline.com/maps/World_Street_Map',
+        iconUrl: './res/img/icon/esriWorldStreetMap.jpeg',
+        category: 'Other',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        maximumLevel: 19,
+        credit: new Cesium.Credit('Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, (c) OpenStreetMap contributors, and the GIS User Community')
+      }),
+      createProviderViewModel({
+        name: 'Esri World Topographic Map',
+        tooltip: 'This map is designed to be used as a basemap by GIS professionals and as a reference map by anyone. The map includes administrative boundaries, cities, water features, physiographic features, parks, landmarks, highways, roads, railways, and airports overlaid on land cover and shaded relief imagery for added context. The map provides coverage for the world down to a scale of ~1:72k. Coverage is provided down to ~1:4k for the following areas: Australia and New Zealand; India; Europe; Canada; Mexico; the continental United States and Hawaii; South America and Central America; Africa; and most of the Middle East. Coverage down to ~1:1k and ~1:2k is available in select urban areas. This basemap was compiled from a variety of best available sources from several data providers, including the U.S. Geological Survey (USGS), U.S. Environmental Protection Agency (EPA), U.S. National Park Service (NPS), Food and Agriculture Organization of the United Nations (FAO), Department of Natural Resources Canada (NRCAN), GeoBase, Agriculture and Agri-Food Canada, Garmin, HERE, Esri, OpenStreetMap contributors, and the GIS User Community. For more information on this map, including our terms of use, visit us online at https://goto.arcgisonline.com/maps/World_Topo_Map',
+        iconUrl: './res/img/icon/esriWorldTopographicMap.jpeg',
+        category: 'Other',
+        url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        maximumLevel: 19,
+        credit: new Cesium.Credit('Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), (c) OpenStreetMap contributors, and the GIS User Community')
+      })
+    ];
+    // Esri World Ocean の直後に挿入
+    const idx = list.findIndex(vm => vm.name === 'Esri World Ocean');
+    const insertAt = idx >= 0 ? idx + 1 : list.length;
+    blp.imageryProviderViewModels = [
+      ...list.slice(0, insertAt),
+      ...esriVMs,
+      ...list.slice(insertAt)
+    ];
+  }
+  function addOtmBaseMap() {
+    const credit = new Cesium.Credit('map data: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org/">SRTM</a> | map style: &copy; <a href="https://opentopomap.org/" target="_blank">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank">CC-BY-SA</a>)');
+    const otmVM = createProviderViewModel({
+      name: 'OpenTopoMap',
+      tooltip: 'OpenTopoMap ist eine freie, topografische Karte, die aus den Daten der OpenStreetMap und SRTM-Höhendaten generiert wird. Der Kartenstil orientiert sich an den amtlichen Karten und setzt auf gute Lesbarkeit durch hohen Kontrast und ausgewogene Signaturen.',
+      iconUrl: './res/img/icon/openTopoMap.png',
+      category: 'Other',
+      url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+      subdomains: ['a','b','c'],
+      maximumLevel: 17,
+      credit: credit
+    });
+    const pickerVM = viewer.baseLayerPicker.viewModel;
+    pickerVM.imageryProviderViewModels.push(otmVM);
+  }
+  function addMieruneBaseMap() {
+    const credit = new Cesium.Credit('<a href="https://mierune.co.jp">MIERUNE Inc.</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors');
+    const mieruneVMs = [
+      createProviderViewModel({
+        name: 'MIERUNE',
+        iconUrl: './res/img/icon/mierune.png',
+        category: 'Other',
+        url: 'https://tile.mierune.co.jp/mierune/{z}/{x}/{y}.png',
+        maximumLevel: 18,
+        credit: credit
+      }),
+      createProviderViewModel({
+        name: 'MIERUNE MONO',
+        iconUrl: './res/img/icon/mieruneMono.png',
+        category: 'Other',
+        url: 'https://tile.mierune.co.jp/mierune_mono/{z}/{x}/{y}.png',
+        maximumLevel: 18,
+        credit: credit
+      })
+    ];
+    const pickerVM = viewer.baseLayerPicker.viewModel;
+    pickerVM.imageryProviderViewModels.push(...mieruneVMs);
+  }
   // ---------------------------------
   // ----- マウスポインタ座標リードアウト -----
   // ---------------------------------
