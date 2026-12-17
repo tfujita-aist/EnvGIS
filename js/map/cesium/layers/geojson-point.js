@@ -20,11 +20,14 @@ export class PointGeoJSONLayer extends GeoJSONLayerBase {
   _buildInfoHtml(props) {
     const v = (k) => props?.[k]?.getValue?.() ?? props?.[k] ?? '';
     const esc = this._escapeHtml.bind(this);
+    // 改行 (\r?\n)を <br> に変換
+    const descText = v('description');
+    const descHtml = descText ? esc(String(descText)).replace(/\r?\n/g, '<br>') : '';
     return `
       <div style="font:16px/1.5 system-ui,sans-serif; padding:4px 2px;">
         ${v('municipality') ? `<div><b>市町村:</b> ${esc(v('municipality'))}</div>` : ''}
         ${v('address')      ? `<div style="margin-top:6px;"><b>所在地:</b> ${esc(v('address'))}</div>` : ''}
-        ${v('description')  ? `<div style="margin-top:6px;"><b>概要等:</b> ${esc(v('description'))}</div>` : ''}
+        ${v('description')  ? `<div style="margin-top:6px;"><b>概要等:</b> ${descHtml}</div>` : ''}
         ${v('sources')      ? `<div style="margin-top:6px;"><a href="${esc(v('sources'))}" target="_blank" rel="noopener">情報元</a></div>` : ''}
       </div>`;
   }

@@ -221,9 +221,7 @@ export function createCesiumViewer(mapRoot, options = {}) {
     const dHt = (Number.isFinite(prev.height) && Number.isFinite(next.height))
               ? Math.abs(prev.height - next.height)
               : (prev.height !== next.height ? Infinity : 0);
-    return dLat >= changeThreshold.deg
-        || dLon >= changeThreshold.deg
-        || dHt >= changeThreshold.height;
+    return dLat >= changeThreshold.deg || dLon >= changeThreshold.deg || dHt >= changeThreshold.height;
   }
 
   function notifyMousePosition(pos) {
@@ -311,6 +309,38 @@ export function createCesiumViewer(mapRoot, options = {}) {
   camera.changed.addEventListener(onCamChanged);
 
   const onCamMoveEnd = () => {
+    // カメラ位置ログ出力
+    // 画面中央を pick して見ている地点の緯度経度を取得
+    const rect = scene.canvas.getBoundingClientRect();
+    const centerWin = new Cesium.Cartesian2(rect.width / 2, rect.height / 2);
+    let centerCarto = null;
+    const ray = viewer.camera.getPickRay(centerWin);
+    if (ray) {
+      const onTerrain = scene.globe.pick(ray, scene);
+      if (onTerrain) {
+        centerCarto = Cesium.Cartographic.fromCartesian(onTerrain);
+      }
+    }
+    if (!centerCarto) {
+      const onEllipsoid = viewer.camera.pickEllipsoid(centerWin, scene.globe.ellipsoid);
+      if (onEllipsoid) {
+        centerCarto = Cesium.Cartographic.fromCartesian(onEllipsoid);
+      }
+    }
+    // カメラ自身の高さと向き
+    const cam = viewer.camera.positionCartographic;
+    const camHeight = cam.height;
+    const heading = Cesium.Math.toDegrees(viewer.camera.heading);
+    const pitch = Cesium.Math.toDegrees(viewer.camera.pitch);
+    const roll = Cesium.Math.toDegrees(viewer.camera.roll);
+    if (centerCarto) {
+      const lat = Cesium.Math.toDegrees(centerCarto.latitude);
+      const lon = Cesium.Math.toDegrees(centerCarto.longitude);
+      console.log(
+        `center lat=${lat.toFixed(6)}, lon=${lon.toFixed(6)}, camHeight=${Math.round(camHeight)}m`,
+        `(heading=${heading.toFixed(1)}, pitch=${pitch.toFixed(1)}, roll=${roll.toFixed(1)})`
+      );
+    }
     if (!latlonLayer) {
       return;
     }
@@ -345,9 +375,7 @@ export function createCesiumViewer(mapRoot, options = {}) {
       latlonLayer = null;
       latlonProvider = null;
     }
-    const scheme = viewer.scene.mode === Cesium.SceneMode.SCENE2D
-                 ? new Cesium.GeographicTilingScheme()
-                 : new Cesium.WebMercatorTilingScheme();
+    const scheme = viewer.scene.mode === Cesium.SceneMode.SCENE2D ? new Cesium.GeographicTilingScheme() : new Cesium.WebMercatorTilingScheme();
     latlonProvider = new GraticuleImageryProvider({
       tilingScheme: scheme,
       rectangle: scheme.rectangle,
@@ -375,9 +403,7 @@ export function createCesiumViewer(mapRoot, options = {}) {
     if (on && !latlonLayer) {
       // 現在のビューから刻みを計算し、線レイヤを作る
       const step = labels.computeStepForView();
-      currentStep = step
-                  ? { dLon: step.dLon, dLat: step.dLat }
-                  : null;
+      currentStep = step ? { dLon: step.dLon, dLat: step.dLat } : null;
       buildLatLonLayer(currentStep);  // step が null の場合でも、プロバイダは自身で刻みを決められるので必ず作る
       labels.start();
       labels.drawNow();

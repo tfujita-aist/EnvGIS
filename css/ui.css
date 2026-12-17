@@ -1,0 +1,309 @@
+:root {
+  --bg: #0f1115;
+  --panel: #0b0d12;
+  --panel-2: #12151c;
+  --text: #e6eaf2;
+  --muted: #99a3b3;
+  --brand: #4cc9f0;
+  --brand-2: #4895ef;
+  --accent: #80ed99;
+  --warn: #ffd166;
+  --danger: #ff5c8a;
+  --chip-on: linear-gradient(135deg, var(--brand-2), var(--brand));
+  --chip-off: rgba(255,255,255,0.06);
+  --chip-br: rgba(255,255,255,0.14);
+  --blur: saturate(1.2) blur(8px);
+  /* Legend の上下余白（下は Cesium のフルスクリーンに干渉しないため） */
+  --legend-top: 76px;
+  --legend-bottom-gap: 84px;
+}
+
+html, body {
+  height: 100%;
+  background: radial-gradient(1200px 800px at 70% -10%, #1b2030 0%, #0e1118 45%, #0b0d12 100%);
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto 1fr; /* ヘッダの実高に追随 */
+  min-height: 100%;
+}
+
+/* ---------- Header ---------- */
+.header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 56px;
+  background: rgba(12,14,20,0.55);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 6px 30px rgba(0,0,0,0.35);
+  z-index: 1000;
+}
+
+.ui-fab {
+  margin: 10px 0 10px 12px;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1;
+  color: #edffff;
+  /* background: var(--chip-on); */
+  background: var(--chip-br);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  /* box-shadow: 0 6px 20px rgba(72,149,239,.35); */
+  cursor: pointer;
+}
+
+/* 地図 */
+#main {
+  position: relative;
+  min-height: 0;
+  z-index: 0;
+}
+
+/* Cesium の中身を #main にぴったり広げる */
+#main .cesium-viewer,
+#main .cesium-widget,
+#main .cesium-widget canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+/* Cesium ツールバーを前面に */
+.cesium-viewer-toolbar {
+  z-index: 3000 !important;
+}
+/* ベースレイヤーピッカーのドロップダウンを最上位レイヤへ */
+.cesium-baseLayerPicker-dropDown {
+  z-index: 5000 !important;
+}
+/* 検索結果やクレジット等も前面に */
+.cesium-geocoder-searchResults,
+.cesium-viewer-bottom {
+  position: fixed !important;
+  z-index: 5000 !important;
+}
+
+/* 位置リードアウト */
+#main_position {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 2px;
+  padding: 8px 12px;
+  width: 350px;
+  background: rgba(12,14,20,.55);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 13px;
+  letter-spacing: .01em;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  /* はみ出し防止 */
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ---------- オーバーレイメニュー ---------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.35);
+  backdrop-filter: blur(2px);
+  z-index: 1800;
+}
+.drawer {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  bottom: auto; /* 内容に合わせて伸縮させる */
+  width: min(420px, 90vw);
+  background: rgba(12,14,20,.9);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.45);
+  z-index: 1900;
+  display: flex;
+  flex-direction: column;
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.ui-icon {
+  appearance: none;
+  background: rgba(255,255,255,.06);
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.drawer-body {
+  padding: 10px 12px;
+  overflow: auto;
+}
+.scrim[hidden],
+.drawer[hidden] {
+  display: none !important;
+}
+
+/* メニュー群 */
+.menu-vertical {
+  display: grid;
+  grid-auto-rows: min-content;
+  gap: 12px;
+}
+.menu-vertical .group {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 12px;
+  padding: 8px;
+}
+.menu-vertical .group b {
+  color: var(--muted);
+  display: block;
+  margin-bottom: 2px;
+}
+.btn {
+  appearance: none;
+  border: 1px solid var(--chip-br);
+  background: var(--chip-off);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 13px;
+  border-radius: 12px;
+  cursor: pointer;
+  margin: 4px 6px 4px 0;
+}
+.btn-on {
+  color: #06111a;
+  background: var(--chip-on);
+  border-color: transparent;
+  box-shadow: 0 6px 20px rgba(72,149,239,.35);
+}
+.btn-off {
+  background: var(--chip-off);
+}
+
+/* 月選択のチップ （単一選択のラジオをチップ風に） */
+.months {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.month-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  cursor: pointer;
+  user-select: none;
+}
+.month-chip input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius :50%;
+  border: 1px solid rgba(255,255,255,.5);
+  background: transparent;
+  display: inline-block;
+}
+.month-chip input:checked {
+  background: var(--brand-2);
+  border-color: transparent;
+}
+
+/* ---------- 凡例 ---------- */
+.legend-panel {
+  position: fixed;
+  /* top: var(--legend-offset, 126px); */
+  top: auto;
+  bottom: var(--legend-bottom-gap);
+  right: 12px;
+  max-height: calc(100vh - var(--legend-top) - var(--legend-bottom-gap));
+  width: min(320px, 38vw);
+  padding: 10px;
+  background: rgba(12,14,20,.75);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.45);
+  overflow: auto;
+  z-index: 1500;
+}
+.legend-panel .lg-title {
+  font-weight: 700;
+  color: var(--muted);
+  margin:2px 4px 8px;
+}
+.lg-card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  padding: 8px;
+  margin: 8px 0;
+}
+.lg-card.is-image {
+  flex-direction: column;
+  align-items: stretch;
+}
+.lg-card.is-image .lg-label {
+  margin-top: 6px;
+  opacity: .9;
+}
+.swatch {
+  width: 28px;
+  height: 20px;
+  display: inline-block;
+}
+.swatch.point {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+.swatch.line {
+  height: 8px;
+  border-radius: 4px;
+}
+.lg-label {
+  font-size: 13px;
+  color: var(--text)
+}
+.lg-image {
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - var(--legend-top) - var(--legend-bottom-gap) - 400px);
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.12);
+}
+
+@media (max-width: 900px) {
+  .legend-panel {
+    width: min(280px, 60vw);
+  }
+}

@@ -2,7 +2,6 @@ export const LAYERS = [
   {
     id: 'spring_water',
     type: 'geojson-point',
-    isHome: true,
     options: {
       url: 'dat/point/spring_water.geojson',
       labelProp: 'name',
@@ -11,22 +10,46 @@ export const LAYERS = [
       color: '#7efff9ff',
       outlineColor: '#01579b',
       // ラベル表示の距離しきい値とフェード範囲
-      labelMaxVisibleDistance: 200_000  // 200km まで表示
+      labelMaxVisibleDistance: 200_000, // 200km まで表示
       // labelFadeNear: 60_000,            // 60km で不透明 1.0
       // labelFadeFar: 220_000             // 220km で透明 0.0
+      visible: false,
+      legend: {
+        items: [
+          {
+            type: 'point',
+            label: '湧水',
+            color: '#7efff9ff',
+            outline: '#01579b',
+            size: 12
+          }
+        ]
+      }
     }
   },
-  {
-    id: 'sites',
-    type: 'geojson-point',
-    options: {
-      url: 'dat/point/sites.geojson',
-      labelProp: 'name',
-      pixelSize: 10,
-      color: '#1976d2',
-      visible: false
-    }
-  },
+  // {
+  //   id: 'sites',
+  //   type: 'geojson-point',
+  //   options: {
+  //     url: 'dat/point/sites.geojson',
+  //     labelProp: 'name',
+  //     pixelSize: 10,
+  //     color: '#1976d2',
+  //     outlineColor: '#ffffff',
+  //     visible: false,
+  //     legend: {
+  //       items: [
+  //         {
+  //           type: 'point',
+  //           label: 'ポイント',
+  //           color: '#1976d2',
+  //           outline: '#ffffff',
+  //           size: 10
+  //         }
+  //       ]
+  //     }
+  //   }
+  // },
   // {
   //   id: 'streams',
   //   type: 'geojson-line-tiles',
@@ -46,22 +69,56 @@ export const LAYERS = [
   //   }
   // },
   {
-    id: 'streams-tochigi',
+    id: 'nasu-sosui',
     type: 'geojson-line',
     options: {
-      url: 'dat/polyline/streams_Tochigi.geojson',
-      color: '#38bdf8',
-      width: 1,
+      url: 'dat/polyline/nasu_sosui.geojson',
+      color: '#ffff00',
+      width: 3,
       clampToGround: true,
-      // getColor: (props) => props?.RVLEVEL === 1 ? '#4ea9ff' : '#90cdf4',
-      // getWidth: (props) => props?.RVLEVEL === 1 ? 2.0 : 1.0,
-      widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
-      // visibleHeightRange: [0, 500_000],
-      minWidthPx: 1.0,
+      widthScaleByHeight: { stops: [[  5_000, 3.0],[ 50_000, 2.0],[300_000, 1.0]] },
+      minWidthPx: 3.0,
       visible: false,
-      debug: true
+      debug: true,
+      legend: {
+        items: [
+          {
+            type: 'line',
+            label: '那珂疏水',
+            color: '#ffff00',
+            width: 3
+          }
+        ]
+      }
     }
   },
+  // {
+  //   id: 'streams-tochigi',
+  //   type: 'geojson-line',
+  //   options: {
+  //     url: 'dat/polyline/streams_Tochigi.geojson',
+  //     color: '#38bdf8',
+  //     width: 1,
+  //     clampToGround: true,
+  //     // getColor: (props) => props?.RVLEVEL === 1 ? '#4ea9ff' : '#90cdf4',
+  //     // getWidth: (props) => props?.RVLEVEL === 1 ? 2.0 : 1.0,
+  //     widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
+  //     // visibleHeightRange: [0, 500_000],
+  //     minWidthPx: 1.0,
+  //     visible: false,
+  //     debug: true,
+  //     legend: {
+  //       items: [
+  //         {
+  //           type: 'line',
+  //           label: '河川（栃木県）',
+  //           color: '#38bdf8',
+  //           width: 1
+  //         }
+  //       ]
+  //     }
+  //   }
+  // },
   {
     id: 'streams-nakagawa',
     type: 'geojson-line',
@@ -75,31 +132,47 @@ export const LAYERS = [
       widthScaleByHeight: { stops: [[  5_000, 3.0],[ 50_000, 2.0],[300_000, 1.0]] }, // 倍率
       minWidthPx: 0.5,
       visible: false,
-      debug: true
+      debug: true,
+      legend: {
+        items: [
+          {
+            type: 'line',
+            label: '河川（那珂川本流）',
+            color: '#1DEEFF',
+            width: 3
+          },
+          {
+            type: 'line',
+            label: '河川（那珂川支流）',
+            color: '#1DEEFF',
+            width: 1
+          }
+        ]
+      }
     }
   },
-  {
-    id: 'watershed-tochigi',
-    type: 'geojson-polygon',
-    options: {
-      url: 'dat/polygon/watershed_basins_Tochigi_W07_003_clipped.geojson',
-      outline: true,
-      outlineColor: '#000000',
-      outlineWidth: 0.8,
-      clampToGround: false,
-      fillOpacity: 0.35,
-      getFill: (p) => {
-        const key = p?.W07_003 || '';
-        let h = 0;
-        for (let i = 0; i < String(key).length; i++) {
-          h = (h*31 + String(key).charCodeAt(i)) % 360;
-        }
-        return `hsl(${h},70%,70%)`;
-      },
-      // labelProp: 'W07_005',
-      visible: false
-    }
-  },
+  // {
+  //   id: 'watershed-tochigi',
+  //   type: 'geojson-polygon',
+  //   options: {
+  //     url: 'dat/polygon/watershed_basins_Tochigi_W07_003_clipped.geojson',
+  //     outline: true,
+  //     outlineColor: '#000000',
+  //     outlineWidth: 0.8,
+  //     clampToGround: false,
+  //     fillOpacity: 0.35,
+  //     getFill: (p) => {
+  //       const key = p?.W07_003 || '';
+  //       let h = 0;
+  //       for (let i = 0; i < String(key).length; i++) {
+  //         h = (h*31 + String(key).charCodeAt(i)) % 360;
+  //       }
+  //       return `hsl(${h},70%,70%)`;
+  //     },
+  //     // labelProp: 'W07_005',
+  //     visible: false
+  //   }
+  // },
   {
     id: 'watershed-mesh-nakagawa',
     type: 'geojson-polygon',
@@ -125,15 +198,26 @@ export const LAYERS = [
   {
     id: 'watershed-outline-nakagawa',
     type: 'geojson-line',
+    isHome: true,
     options: {
       url: 'dat/polyline/nakagawa_outline.geojson',
-      color: '#ffff00',
+      color: '#ff0000',
       width: 1,
       clampToGround: true,
       widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
       minWidthPx: 1.0,
       visible: false,
-      debug: true
+      debug: true,
+      legend: {
+        items: [
+          {
+            type: 'line',
+            label: '流域（那珂川）',
+            color: '#ff0000',
+            width: 1
+          }
+        ]
+      }
     }
   },
   {
@@ -163,7 +247,17 @@ export const LAYERS = [
       widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
       minWidthPx: 1.0,
       visible: false,
-      debug: true
+      debug: true,
+      legend: {
+        items: [
+          {
+            type: 'line',
+            label: '地表水（疎水なし）',
+            color: '#00ffff',
+            width: 1
+          }
+        ]
+      }
     }
   },
   // {
@@ -198,7 +292,17 @@ export const LAYERS = [
       widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
       minWidthPx: 1.0,
       visible: false,
-      debug: true
+      debug: true,
+      legend: {
+        items: [
+          {
+            type: 'line',
+            label: '地下水（疎水なし）',
+            color: '#0000ff',
+            width: 1
+          }
+        ]
+      }
     }
   },
   {
@@ -212,7 +316,17 @@ export const LAYERS = [
       widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
       minWidthPx: 1.0,
       visible: false,
-      debug: true
+      debug: true,
+      legend: {
+        items: [
+          {
+            type: 'line',
+            label: '地表水（疎水あり）',
+            color: '#00ffff',
+            width: 1
+          }
+        ]
+      }
     }
   },
   // {
@@ -247,7 +361,17 @@ export const LAYERS = [
       widthByHeight: { stops: [[  5_000, 2.0],[ 50_000, 1.0],[300_000, 0.5]] },
       minWidthPx: 1.0,
       visible: false,
-      debug: true
+      debug: true,
+      legend: {
+        items: [
+          {
+            type: 'line',
+            label: '地下水（疎水あり）',
+            color: '#0000ff',
+            width: 1
+          }
+        ]
+      }
     }
   },
   // {
@@ -264,23 +388,29 @@ export const LAYERS = [
     id: 'jma_nowc',
     type: 'imagery-jmanowc',
     options: {
-      // dateTime: '2025-09-01T00:00:00Z',  // データは UTC なので UTC ISO (末尾 Z 付き) とする
-      mode: 'all',
-      // localPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{dd}/{hh}/{minsec}/{z}/{x}/{y}.png',
-      localPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{z}/{x}/{y}.png',
-      localTimesPath: 'dat/times.json',
-      liveUrlTemplate: 'https://www.jma.go.jp/bosai/jmatile/data/nowc/{YYYYMMDDhhmmss}/none/{YYYYMMDDhhmmss}/surf/hrpns/{z}/{x}/{y}.png',
-      liveTimesUrl: 'https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json',
-      supportedLevels: [4,6,8,10],
+      mode: 'monthly',
+      // localPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{z}/{x}/{y}.png',
+      monthlyPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{z}/{x}/{y}.png',
+      availableMonths: ['2025-09','2025-10'],
+      supportedLevels: [4, 6, 8, 10],
       snapPolicy: 'floor',
       minLevel: 4,
       maxLevel: 10,
       tileSize: 256,
-      credit: 'JMA NowCast',
+      credit: 'Monthly cumulative rainfall based on JMA NowCast',
       fadeMs: 300,  // 画像切り替えのフェード時間 （ms）
-      firstTileTimeoutMs: 800,  // 画像切り替え時の最初のタイルを待つ最大時間 (ms)  短くすると切替が機敏、長くするとチラつきにくい
-      opacity: 0.8,
-      visible: false
+      // firstTileTimeoutMs: 800,  // 画像切り替え時の最初のタイルを待つ最大時間 (ms)  短くすると切替が機敏、長くするとチラつきにくい
+      opacity: 0.3,
+      visible: false,
+      legend: {
+        items: [
+          {
+            type: 'image',
+            src: 'dat/raster/JMA/NOWC/legend_monthly.png',
+            label: '月間累積降水量'
+          }
+        ]
+      }
     }
   }
 ];

@@ -1,7 +1,5 @@
 export function deg2dms(deg, isLat) {
-  const dir = isLat
-            ? (deg >= 0 ? "N" : "S")
-            : deg >= 0 ? "E" : "W";
+  const dir = isLat ? (deg >= 0 ? "N" : "S") : deg >= 0 ? "E" : "W";
   const abs = Math.abs(deg);
   let d = Math.floor(abs);
   const rawm = (abs - d) * 60;

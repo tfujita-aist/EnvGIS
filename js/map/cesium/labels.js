@@ -82,8 +82,7 @@ export function overlayGraticuleLabels(viewer, opts = {}) {
     if (corners.some(p => !p)) {
       return Cesium.Rectangle.MAX_VALUE;
     }
-    return Cesium.Rectangle.fromCartographicArray(
-             ellipsoid.cartesianArrayToCartographicArray(corners));
+    return Cesium.Rectangle.fromCartographicArray(ellipsoid.cartesianArrayToCartographicArray(corners));
   }
 
   function viewportCenterCartographic() {

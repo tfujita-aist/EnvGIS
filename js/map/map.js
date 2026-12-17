@@ -23,6 +23,146 @@ export function createMap(mapRoot, { readout = null }) {
       }
     }
   });
+  // Cesium ベースレイヤーピッカーのドロップダウンを最前面に持ち上げる （凡例より上に）
+  function elevateBaseLayerDropdown(v) {
+    try {
+      const root = v?.container;
+      if (!root) {
+        return;
+      }
+      // ベースレイヤーピッカーのドロップダウン
+      const dd = root.querySelector('.cesium-baseLayerPicker-dropDown');
+      if (!dd) {
+        return;
+      }
+      // トグルボタン（位置計算用）
+      const btn = root.querySelector('.cesium-baseLayerPicker-selected, .cesium-baseLayerPicker-button') || root.querySelector('.cesium-baseLayerPicker');
+      // body 直下へ“移設”してスタッキング制約を外す
+      if (dd.parentElement !== document.body) {
+        document.body.appendChild(dd);
+      }
+      Object.assign(dd.style, {
+        position: 'fixed',
+        zIndex: '5000',
+        right: '12px',
+        top: 'calc(var(--legend-offset, 126px) + 40px)'
+      });
+      // 表示位置をボタンの直下に追従
+      const place = () => {
+        const r = btn?.getBoundingClientRect?.();
+        if (r) {
+          dd.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+          dd.style.top = Math.round(r.bottom + 8) + 'px';
+        }
+      };
+      place();
+      // 開閉やリサイズ時にも再配置
+      const mo = new MutationObserver(place);
+      mo.observe(dd, { attributes: true, attributeFilter: ['class', 'style'] });
+      window.addEventListener('resize', place);
+    } catch {
+    }
+  }
+  // Cesium infoBox をを最前面に持ち上げる （凡例より上に）
+  function elevateInfoBox(v) {
+    const root = v?.container;
+    if (!root) {
+      return;
+    }
+    const computeTopOffset = () => {
+      // ヘッダ + Cesiumツールバー高さ （凡例のオフセットと整合）
+      const headerH = document.getElementById('header')?.getBoundingClientRect()?.height ?? 56;
+      const tb = root.querySelector('.cesium-viewer-toolbar');
+      const tbH = tb ? (tb.getBoundingClientRect().height + 8) : 0;
+      return Math.round(headerH + tbH);
+    };
+    const elevate = (box) => {
+      if (!box) {
+        return;
+      }
+      // stacking 制約を外すため body 直下へ移設
+      if (box.parentElement !== document.body) {
+        document.body.appendChild(box);
+      }
+      // コンテナは右上に固定
+      Object.assign(box.style, {
+        position: 'fixed',  // ビューポート基準
+        zIndex: '4500', // 凡例 (z=1500) より上、ピッカードロップ (z=5000) より下
+        right: '12px',  // 右端から 12px
+        top: computeTopOffset() + 'px',
+        width: 'auto',
+        height: 'auto'
+      });
+      // 内側の本体に幅・アンカーを明示 （Safari などで 1px になるのを防ぐ）
+      const panel = box.querySelector('.cesium-infoBox');
+      if (panel) {
+        const w = Math.max(300, Math.round(panel.getBoundingClientRect().width) || 320);
+        Object.assign(panel.style, {
+          position: 'absolute', // 既定を維持
+          width: w + 'px',
+          maxWidth: 'min(440px, 42vw)',
+          left: 'auto', // left/bottom を無効化し、右上基準に
+          bottom: 'auto',
+          right: '0',
+          top: '0'
+        });
+        // 画面高に収まるよう最大高さも指定
+        const placeMaxH = () => {
+          const topPx = parseFloat(box.style.top) || toolbarTop();
+          panel.style.maxHeight = `calc(100vh - ${topPx + 20}px)`;
+        };
+        placeMaxH();
+        // サイズや可視切替で再計算
+        if ('ResizeObserver' in window) {
+          new ResizeObserver(placeMaxH).observe(panel);
+        }
+      }
+      // レイアウト変化時にも追従
+      const place = () => {
+        box.style.top = computeTopOffset() + 'px';
+      };
+      // 可視化クラスの付け外しや style 変化で再配置
+      const mo = new MutationObserver(place);
+      mo.observe(box, { attributes: true, attributeFilter: ['class', 'style'] });
+      // ウィンドウ／レイアウト変化時にも追従
+      window.addEventListener('resize', place);
+    };
+    // すでに存在すれば即 elevate、まだなら動的生成を監視
+    const tryElevate = () => {
+      const box = root.querySelector('.cesium-viewer-infoBoxContainer');
+      if (box) {
+        elevate(box);
+        return true;
+      }
+      return false;
+    };
+    if (tryElevate()) {
+      return;
+    }
+    const obs = new MutationObserver(() => {
+      if (tryElevate()) {
+        obs.disconnect();
+      }
+    });
+    obs.observe(root, { childList: true, subtree: true });
+  }
+  // viewer 生成直後／初期化後に適用
+  requestAnimationFrame(() => {
+    elevateBaseLayerDropdown(viewer);
+    elevateInfoBox(viewer);
+  });
+  // 凡例の上端を ヘッダー + Cesium ツールバー の高さに自動追従
+  // （CSSの .legend-panel { top: var(--legend-offset); } で使用）
+  function updateLegendOffset() {
+    try {
+      const headerH = document.getElementById('header')?.getBoundingClientRect()?.height ?? 56;
+      const tb = viewer?.container?.querySelector('.cesium-viewer-toolbar');
+      const tbH = tb ? (tb.getBoundingClientRect().height + 12) : 0; // 少し余白
+      const px = Math.round(headerH + tbH);
+      document.documentElement.style.setProperty('--legend-offset', px + 'px');
+    } catch {
+    }
+  }
   // 2D の黒帯を上寄せ （上揃え） にする
   function topAlignWorldIn2D(v) {
     const scene = v.scene;
@@ -44,6 +184,7 @@ export function createMap(mapRoot, { readout = null }) {
       topAlignWorldIn2D(viewer);
       viewer.scene.requestRender?.();
     }
+    updateLegendOffset(); // 表示モードの変更後にも凡例オフセットを再計算
   };
   // 初期表示の設定
   (async () => {
@@ -72,6 +213,7 @@ export function createMap(mapRoot, { readout = null }) {
         viewer.imageryLayers.addImageryProvider(provider);
       }
       viewer.scene.requestRender();
+      requestAnimationFrame(updateLegendOffset);  // ベースレイヤ設定後に一度更新 （ツールバーの高さが安定してから）
     } catch (e) {
       console.error('[init base-map]', e);
     }
@@ -86,9 +228,16 @@ export function createMap(mapRoot, { readout = null }) {
       viewer.scene.requestRender();
     } catch {
     }
+    updateLegendOffset(); // 初回描画後にも凡例オフセットを合わせる
   });
-  // 2D/3D 切替やリサイズ時にも上寄せを再適用
-  window.addEventListener('resize', reapplyTopAlign);
+  // 2D/3D 切替やリサイズ時にも上寄せ・凡例を再適用
+  window.addEventListener('resize', () => {
+    try {
+      resize();
+    } catch {
+    }
+    updateLegendOffset();
+  });
   viewer.scene.morphComplete.addEventListener(reapplyTopAlign);
   // レイヤ管理
   const layerManager = new LayerManager(viewer);
@@ -96,14 +245,14 @@ export function createMap(mapRoot, { readout = null }) {
   (async () => {
     await layerManager.init();
     await layerManager.flyToHome();
+    updateLegendOffset(); // レイヤ初期化後にも凡例オフセットを合わせる
   })().catch(console.error);
   // 地下可視化
   const UNDERGROUND_IDS = LAYERS.filter(l => l?.options?.underground?.enabled).map(l => l.id);
   const defaultUndOptions = (LAYERS.find(l => l?.options?.underground?.enabled)?.options?.underground) || {};
   function recomputeUnderground() {
     // state を頼りに「地下レイヤが1つでもONか」を判定
-    const want = (state.map.layer.line?.spinup02pm || false)
-              || (state.map.layer.line?.spinup03pm || false);
+    const want = (state.map.layer.line?.spinup02pm || false) || (state.map.layer.line?.spinup03pm || false);
     setUnderground(viewer, want, defaultUndOptions);
   }
   // カメラ移動
@@ -184,6 +333,24 @@ export function createMap(mapRoot, { readout = null }) {
       console.error(e);
     }
   }
+  // 月間累積降水量 対象月の設定 （YYYY-MM を受け取る）
+  async function setJmaNowcMonth({ yearMonth }) {
+    try {
+      const layer = layerManager.layers.get('jma_nowc');
+      if (!layer) {
+        return;
+      }
+      if (layer?.setMonth) {
+        await layer.setMonth(yearMonth);
+      } else if (layer?.setTime) {
+        // 代替 ( 1 日 0 時を擬似時刻として渡す）
+        const iso = `${yearMonth}-01T00:00:00Z`;
+        await layer.setTime(iso);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
   // UIイベント
   on('map:layer:visible', ({id, on}) => {
     layerManager.setVisible(id, on);
@@ -201,12 +368,7 @@ export function createMap(mapRoot, { readout = null }) {
   on('map:time', setTime);
   on('map:layer:raster:jma_nowc:setMode', setJmaNowcMode);
   on('map:layer:raster:jma_nowc:setTimeCatalog', setJmaNowcTimeCatalog);
-  window.addEventListener('resize', () => {
-    try { 
-      resize();
-    } catch {
-    }
-  });
+  on('map:layer:raster:jma_nowc:setMonth', setJmaNowcMonth);
   window.addEventListener('beforeunload', () => {
     try { 
       destroy();

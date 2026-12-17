@@ -54,6 +54,7 @@ function normalizeDateTime(dt, { useUTC = true } = {}) {
 }
 
 export class JmaNowcImageryLayer extends BaseLayer {
+  _fixedUrlTemplate = null;
   _activeLevel = null;
   _moveEndHandler = null;
   _timeCatalog = {
@@ -163,6 +164,9 @@ export class JmaNowcImageryLayer extends BaseLayer {
     return chosen;
   }
   _currentUrlTemplate(isoOpt) {
+    if (this._fixedUrlTemplate) {
+      return this._fixedUrlTemplate;
+    }
     const dt = (isoOpt ?? this.options.dateTime);
     if (!dt) {
       return null;
@@ -196,6 +200,16 @@ export class JmaNowcImageryLayer extends BaseLayer {
     }
     // どちらにも無い （未知時刻） の場合はローカル優先 （無ければライブ）
     return localUrl || liveUrl;
+  }
+  _setUrlTemplate(url) {
+    // url が null/空なら固定を解除
+    this._fixedUrlTemplate = (url && String(url).trim()) ? String(url) : null;
+    // 可視なら即反映 （不可視なら次回 ON 時に反映）
+    if (this.viewer && this._visible) {
+      const lvl = this._activeLevel ?? this._estimateViewLevel();
+      const u = this._currentUrlTemplate(this.options.dateTime);
+      this._applyProvider(u, lvl);
+    }
   }
   _makeProvider(url, fixedLevel) {
     return new Cesium.UrlTemplateImageryProvider({
@@ -442,11 +456,15 @@ export class JmaNowcImageryLayer extends BaseLayer {
   }
   async setMode(mode) {
     this.options.mode = mode;
-    if (!this.viewer || !this._visible || !this.options.dateTime) {
+    // monthly 以外に切り替えたら固定URLを解除 （live/local/all のルートへ）
+    if (String(mode).toLowerCase() !== 'monthly') {
+      this._setUrlTemplate(null);
+    }
+    if (!this.viewer || !this._visible) {
       return;
     }
-    const url = this._currentUrlTemplate(this.options.dateTime);
     const lvl = this._activeLevel ?? this._estimateViewLevel();
+    const url = this._currentUrlTemplate(this.options.dateTime);
     this._applyProvider(url, lvl);
   }
   async setTimeCatalog({ local = [], live = [] } = {}) {
@@ -459,5 +477,10 @@ export class JmaNowcImageryLayer extends BaseLayer {
       const lvl = this._activeLevel ?? this._estimateViewLevel();
       this._applyProvider(url, lvl);
     }
+  }
+  async setMonth(yearMonth) {
+    const [yyyy, mm] = yearMonth.split('-');
+    const url = this.options.monthlyPathTemplate.replace('{yyyy}', yyyy).replace('{mm}', mm);
+    this._setUrlTemplate(url);
   }
 }

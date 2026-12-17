@@ -2,15 +2,16 @@ export const state = {
   map: {
     layer: {
       point: {
-        spring_water: true,
-        sites: false
+        spring_water: false
+        // sites: false
       },
       line: {
         streams: {
-          tochigi: false,
+          // tochigi: false,
           nakagawa: false
         },
         nakagawa_outline: false,
+        nasu_sosui: false,
         spinup02olf: false,
         spinup02pm: false,
         spinup03olf: false,
@@ -18,7 +19,7 @@ export const state = {
       },
       polygon: {
         watershed: {
-          tochigi: false,
+          // tochigi: false,
           nakagawa: false
         },
         admin: {

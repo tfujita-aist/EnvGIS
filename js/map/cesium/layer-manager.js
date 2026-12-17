@@ -20,7 +20,7 @@ export class LayerManager {
     this.viewer = viewer;
     this.layers = new Map();
     this.order = [];
-    this.homeTargetId = null;
+    // this.homeTargetId = null;
   }
   register(def) {
     const Cls = registry[def.type];
@@ -29,9 +29,9 @@ export class LayerManager {
     }
     this.layers.set(def.id, new Cls(def.id, def.options));
     this.order.push(def.id);
-    if (def.isHome) {
-      this.homeTargetId = def.id;
-    }
+    // if (def.isHome) {
+    //   this.homeTargetId = def.id;
+    // }
   }
   registerMany(defs = []) {
     defs.forEach(d => this.register(d));
@@ -39,7 +39,6 @@ export class LayerManager {
   async init() {
     for (const id of this.order) {
       const layer = this.layers.get(id);
-      // if (layer && (layer._visible ?? true)) {
       if (layer) {
         await layer.addTo(this.viewer);
       }
@@ -71,12 +70,12 @@ export class LayerManager {
     return this.layers.get(id)?._flyTo?.(opts);
   }
   async flyToHome() {
-    if (this.homeTargetId && this.layers.get(this.homeTargetId)) {
-      return this.flyTo(this.homeTargetId);
-    }
-    // フォールバック：カメラを日本周辺へ
+    // if (this.homeTargetId && this.layers.get(this.homeTargetId)) {
+    //   return this.flyTo(this.homeTargetId);
+    // }
+    // カメラを日本周辺へ
     this.viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(137.0, 38.0, 1500000)
+      destination: Cesium.Cartesian3.fromDegrees(135.0, 35.0, 6000000)
     });
   }
 }

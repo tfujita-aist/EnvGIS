@@ -57,9 +57,7 @@ export class GraticuleImageryProvider {
     return this._credit;
   }
   setFixedStep(step){
-    this._fixedStep = step
-                    ? { dLon: step.dLon, dLat: step.dLat }
-                    : null;
+    this._fixedStep = step ? { dLon: step.dLon, dLat: step.dLat } : null;
     this._cache.clear();
   }
   _chooseStep(rect) {
@@ -168,9 +166,7 @@ export class GraticuleImageryProvider {
     if (level < this._minimumLevel || level > this._maximumLevel || x < 0 || y < 0 || x >= nx || y >= ny) {
       return undefined;
     }
-    const stepKey = this._fixedStep
-                  ? `${this._fixedStep.dLon.toPrecision(6)},${this._fixedStep.dLat.toPrecision(6)}`
-                  : 'auto';
+    const stepKey = this._fixedStep ? `${this._fixedStep.dLon.toPrecision(6)},${this._fixedStep.dLat.toPrecision(6)}` : 'auto';
     const key = `${level}/${x}/${y}/${stepKey}/${this._tilingScheme.constructor.name}/v${this._version}`;
     const cached = this._cache.get(key);
     if (cached) {

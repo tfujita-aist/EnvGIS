@@ -1,10 +1,7 @@
 const listeners = new Map();
 
 export const on = (event, func) => {
-  (listeners.has(event)
-    ? listeners.get(event)
-    : listeners.set(event, []).get(event)
-  ).push(func);
+  (listeners.has(event) ? listeners.get(event) : listeners.set(event, []).get(event)).push(func);
 };
 
 export const off = (event, func) => {
