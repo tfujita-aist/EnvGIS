@@ -92,7 +92,7 @@ export function menu() {
   const gNowc = group('月間累積降水量');
   // 月間累積降水量の月情報 （レイヤ ON 時にも使う）
   const jmaLayerDef = LAYERS.find(l => l.id === 'jma_nowc');
-  const jmaYearMonth = (jmaLayerDef?.options?.availableMonths && jmaLayerDef.options.availableMonths.length) ? jmaLayerDef.options.availableMonths : ['2025-09', '2025-10'];
+  const jmaYearMonth = (jmaLayerDef?.options?.availableMonths && jmaLayerDef.options.availableMonths.length) ? jmaLayerDef.options.availableMonths : ['2025-09', '2025-10', '2025-11'];
   // 現在選択中の月 （初期値は先頭）
   let currentJmaYearMonth = jmaYearMonth[0];
   // 各ボタン

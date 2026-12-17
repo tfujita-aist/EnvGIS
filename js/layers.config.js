@@ -391,7 +391,7 @@ export const LAYERS = [
       mode: 'monthly',
       // localPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{z}/{x}/{y}.png',
       monthlyPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{z}/{x}/{y}.png',
-      availableMonths: ['2025-09','2025-10'],
+      availableMonths: ['2025-09','2025-10','2025-11'],
       supportedLevels: [4, 6, 8, 10],
       snapPolicy: 'floor',
       minLevel: 4,
