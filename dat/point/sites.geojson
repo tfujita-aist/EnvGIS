@@ -1,0 +1,33 @@
+{
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          140.05,
+          37.05
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "id": 1,
+        "name": "NASU-001"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          140.1,
+          37.1
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "id": 2,
+        "name": "NASU-002"
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}

@@ -1,0 +1,9 @@
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: 13px/1.45 system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+  color: #111;
+}

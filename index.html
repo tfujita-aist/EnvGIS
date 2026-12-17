@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>Cesium Test</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.133/Build/Cesium/Cesium.js"></script>
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.133/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/menu.css">
+</head>
+<body>
+  <div id="header" class="header">
+    <div id="menu" class="menu">
+      <b>レイヤ</b>
+      <button class="btn" id="togglePointLayer">ポイント</button>
+      <button class="btn" id="toggleTochigiAdminPolygonLayer">栃木県行政区域</button>
+      <button class="btn" id="toggleGsiStdImageLayer">標準地図</button>
+      <button class="btn" id="toggleGsiPaleImageLayer">淡色地図</button>
+      <button class="btn" id="toggleGsiBlankImageLayer">白地図</button>
+      <button class="btn" id="toggleGsiSeamlessImageLayer">シームレス</button>
+      <button class="btn" id="toggleJmaNowcImageLayer">高解像度降水ナウキャスト</button>
+      <span class="sep"></span>
+      <b>カメラ</b>
+      <button class="btn" id="flyToTochigi">栃木</button>
+      <button class="btn" id="flyToNasu">那須</button>
+      <button class="btn" id="resetView">ビューリセット</button>
+      <span class="sep"></span>
+      <b>グリッド表示</b>
+      <button class="btn" id="toggleLatLon">Lat/Lon</button>
+      <button class="btn" id="toggleXY">XY</button>
+      <div id="jmaCtrl" class="jmactrl">
+        <label>高解像度降水ナウキャスト 利用データ:
+          <select id="jmaSource">
+            <option value="all" selected>全データ</option>
+            <option value="live">最新（直近3時間）</option>
+            <option value="local">過去（ローカル）</option>
+          </select>
+        </label>
+      </div>
+      <div id="timeCtrl" class="timectrl">
+        <b>日時設定</b>
+        <button id="timePrev" title="前へ">◀︎</button>
+        <button id="timePlay" title="再生/停止">▶︎</button>
+        <input id="timeRange" type="range" min="0" max="0" step="1" value="0" style="width:320px">
+        <span id="timeLabel">--</span>
+      </div>
+    </div>
+  </div>
+  <div id="main"></div>
+  <div id="main_position">緯度 -°　経度 -°　標高 -m</div>
+  <div id="sub"></div>
+  <div id="sub_position">緯度 -°　経度 -°　標高 -m</div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
