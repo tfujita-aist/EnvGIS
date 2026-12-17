@@ -133,7 +133,7 @@ export function menu() {
     if (on) {
       tcTimer = setInterval(() => {
         setIndex((tcCurrIdx + 1) % TIMES.length);
-      }, 500);
+      }, 600);
     }
   };
   // イベント

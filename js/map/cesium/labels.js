@@ -99,7 +99,7 @@ export function overlayGraticuleLabels(viewer, opts = {}) {
     if (west > east) {
       east += Cesium.Math.TWO_PI;
     }
-    const proj = new Cesium.WebMercatorProjection(ellipsoid);
+    const proj = scene.mapProjection;
     const c = scene.canvas;
     const southY = proj.project(new Cesium.Cartographic(0, rect.south)).y;
     const northY = proj.project(new Cesium.Cartographic(0, rect.north)).y;

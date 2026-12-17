@@ -138,25 +138,55 @@ export function createCesiumViewer(mapRoot, options = {}) {
   let latlonLayer = null;
   let latlonProvider = null;
   let currentStep = null;
+  let stepChangedSinceLastReload = false;
 
   const labels = overlayGraticuleLabels(viewer, {
     onStepChange(step) {
-      // 線のタイル側も同じ刻みに合わせ直す
-      if (latlonLayer
-          && (!currentStep
-              || Math.abs(step.dLon - currentStep.dLon) > 1e-12
-              || Math.abs(step.dLat - currentStep.dLat) > 1e-12)) {
-        currentStep = step;
+      currentStep = step;
+      if (!latlonLayer) {
+        // 初回 ON 直後などで作られていなければ作る
         buildLatLonLayer(currentStep);
         scene.requestRender();
+        return;
       }
+      // 既にあるなら刻みだけ更新
+      latlonProvider?.setFixedStep?.(step);
+      stepChangedSinceLastReload = true;  // 後で作り直す様にフラグを立てる
+      scene.requestRender();
     }
   });
 
-  camera.changed.addEventListener(() => {
-    // ラベルが表示中ならレンダを要求して追従させる
-    labels.getCurrentStep() && scene.requestRender();
-  });
+  const onCamChanged = () => {
+    if (labels.getCurrentStep()) {
+      scene.requestRender();
+    }
+  };
+  camera.changed.addEventListener(onCamChanged);
+
+  const onCamMoveEnd = () => {
+    if (!latlonLayer) {
+      return;
+    }
+    if (stepChangedSinceLastReload) {
+      buildLatLonLayer(currentStep);  // 作り直し （Cesium の内部キャッシュも破棄）
+      stepChangedSinceLastReload = false;
+    } else {
+      latlonProvider?.invalidate?.(); // 刻み不変なら再描画だけ
+    }
+    labels.drawNow(); // 刻みを再計算して通知
+    scene.requestRender();
+  };
+  camera.moveEnd.addEventListener(onCamMoveEnd);
+
+  const onMorph = () => {
+    if (!labels.getCurrentStep()) {
+      return;
+    }
+    buildLatLonLayer(currentStep);
+    labels.drawNow(); // モード切替直後に刻みを再計算して通知
+    scene.requestRender();
+  };
+  scene.morphComplete.addEventListener(onMorph);
 
   function buildLatLonLayer(step) {
     // 既存レイヤがあれば削除 （キャッシュ破棄）
@@ -168,38 +198,58 @@ export function createCesiumViewer(mapRoot, options = {}) {
       latlonLayer = null;
       latlonProvider = null;
     }
+    const scheme = viewer.scene.mode === Cesium.SceneMode.SCENE2D
+                 ? new Cesium.GeographicTilingScheme()
+                 : new Cesium.WebMercatorTilingScheme();
     latlonProvider = new GraticuleImageryProvider({
+      tilingScheme: scheme,
+      rectangle: scheme.rectangle,
       maximumLevel: 28,
       lineColor: 'rgba(255,255,255,0.85)',
-      targetPx: 72,
+      lineWidth: 1,
       hiDpi: true,
-      debugFill: false,
-      fixedStep: step // ラベルと同じ刻みを設定
+      targetPx: 72,
+      fixedStep: step,  // ラベルと同じ刻みを設定
+      debugFill: false
     });
     latlonLayer = viewer.imageryLayers.addImageryProvider(latlonProvider);
-    viewer.imageryLayers.raiseToTop(latlonLayer);
+    // 常に最前面に固定
+    if ('zIndex' in latlonLayer) {
+      latlonLayer.zIndex = 10000; // 新しい Cesium 対応
+    } else {
+      viewer.imageryLayers.raiseToTop(latlonLayer); // 古い Cesium 対応
+    }
+    latlonLayer.alpha = 0.85;
+    latlonLayer.show = true;
+    viewer.scene.requestRender();
   }
 
   function setLatLonGrid(on) {
     if (on && !latlonLayer) {
       // 現在のビューから刻みを計算し、線レイヤを作る
       const step = labels.computeStepForView();
-      currentStep = step ? { dLon: step.dLon, dLat: step.dLat } : null;
-      if (currentStep) {
-        buildLatLonLayer(currentStep);
-      }
-      // ラベル開始
+      currentStep = step
+                  ? { dLon: step.dLon, dLat: step.dLat }
+                  : null;
+      buildLatLonLayer(currentStep);  // step が null の場合でも、プロバイダは自身で刻みを決められるので必ず作る
       labels.start();
       labels.drawNow();
       scene.requestRender();
-    } else if (!on && latlonLayer) {
+    } else if (!on) {
+      // OFF 時は、レイヤ有無に関係なく必ずラベルを止める
       try {
-        viewer.imageryLayers.remove(latlonLayer, false);
+        labels.stop();
       } catch {
       }
-      latlonLayer = null;
-      latlonProvider = null;
-      labels.stop();
+      // 線レイヤがあれば消す
+      if (latlonLayer) {
+        try {
+          viewer.imageryLayers.remove(latlonLayer, false);
+        } catch {
+        }
+        latlonLayer = null;
+        latlonProvider = null;
+      }
     }
   }
 
@@ -252,6 +302,18 @@ export function createCesiumViewer(mapRoot, options = {}) {
       }
       try {
         labels.stop();
+      } catch {
+      }
+      try {
+        scene.morphComplete.removeEventListener(onMorph);
+      } catch {
+      }
+      try {
+        camera.moveEnd.removeEventListener(onCamMoveEnd);
+      } catch {
+      }
+      try {
+        camera.changed.removeEventListener(onCamChanged);
       } catch {
       }
       try {
