@@ -73,9 +73,13 @@ export class LayerManager {
     // if (this.homeTargetId && this.layers.get(this.homeTargetId)) {
     //   return this.flyTo(this.homeTargetId);
     // }
-    // カメラを日本周辺へ
+    // // カメラを日本周辺へ
+    // this.viewer.camera.flyTo({
+    //   destination: Cesium.Cartesian3.fromDegrees(135.0, 35.0, 6000000)
+    // });
+    // カメラを那須周辺へ
     this.viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(135.0, 35.0, 6000000)
+      destination: Cesium.Cartesian3.fromDegrees(140.0, 36.98, 62400)
     });
   }
 }

@@ -15,7 +15,7 @@
   --blur: saturate(1.2) blur(8px);
   /* Legend の上下余白（下は Cesium のフルスクリーンに干渉しないため） */
   --legend-top: 76px;
-  --legend-bottom-gap: 84px;
+  --legend-bottom-gap: 56px;
 }
 
 html, body {
@@ -239,7 +239,7 @@ body {
   top: auto;
   bottom: var(--legend-bottom-gap);
   right: 12px;
-  max-height: calc(100vh - var(--legend-top) - var(--legend-bottom-gap));
+  max-height: calc(100vh - (var(--legend-offset, 126px) + 100px) - var(--legend-bottom-gap));
   width: min(320px, 38vw);
   padding: 10px;
   background: rgba(12,14,20,.75);

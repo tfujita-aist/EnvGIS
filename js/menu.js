@@ -9,45 +9,67 @@ export function menu() {
   const drawer = document.getElementById('menuDrawer');
   const closeBtn = document.getElementById('menuClose');
   const open = () => {
-    if (!scrim || !drawer) {
-      return;
+// メニュー常時表示対応
+    // if (!scrim || !drawer) {
+    //   return;
+    // }
+    // scrim.hidden = false;
+    // drawer.hidden = false;
+    // drawer.setAttribute('aria-hidden', 'false');
+    // closeBtn?.focus?.();
+//
+    if (!drawer) return;
+    // scrim は表示しない → Cesium のマウス操作をブロックしない
+    if (scrim) {
+      scrim.hidden = true;
+      scrim.setAttribute('aria-hidden', 'true');
     }
-    scrim.hidden = false;
     drawer.hidden = false;
     drawer.setAttribute('aria-hidden', 'false');
-    closeBtn?.focus?.();
   };
   const close = (ev) => {
     if (ev) {
       ev.stopPropagation();
     }
-    if (!scrim || !drawer) {
-      return;
-    }
-    scrim.hidden = true;
-    drawer.hidden = true;
-    drawer.setAttribute('aria-hidden', 'true');
-    fab?.focus?.();
+// メニュー常時表示対応
+    // if (!scrim || !drawer) {
+    //   return;
+    // }
+    // scrim.hidden = true;
+    // drawer.hidden = true;
+    // drawer.setAttribute('aria-hidden', 'true');
+    // fab?.focus?.();
+//
   };
-  // 初期状態は必ず閉じる
-  if (scrim) {
-    scrim.hidden = true;
-  }
-  if (drawer) {
-    drawer.hidden = true;
-  }
+// メニュー常時表示対応
+  // // 初期状態は必ず閉じる
+  // if (scrim) {
+  //   scrim.hidden = true;
+  // }
+  // if (drawer) {
+  //   drawer.hidden = true;
+  // }
+//
+  // 初期状態は必ず開く
+  open();
   fab?.addEventListener('click', (e) => {
     e.stopPropagation();
     open();
   });
   closeBtn?.addEventListener('click', close);
-  scrim?.addEventListener('click', close);
+// メニュー常時表示対応
+  // scrim?.addEventListener('click', close);
+//
+  scrim?.addEventListener('click', (e) => e.stopPropagation());
   // ドロワー内部クリックは閉じない
   drawer?.addEventListener('click', (e) => e.stopPropagation());
   // ESC で閉じる
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      close();
+// メニュー常時表示対応
+      // close();
+//
+      e.stopPropagation();
     }
   });
   // メニュー本体
@@ -68,6 +90,11 @@ export function menu() {
   const gCamera = group('カメラ');
   const gGrid = group('グリッド');
   const gNowc = group('月間累積降水量');
+  // 月間累積降水量の月情報 （レイヤ ON 時にも使う）
+  const jmaLayerDef = LAYERS.find(l => l.id === 'jma_nowc');
+  const jmaYearMonth = (jmaLayerDef?.options?.availableMonths && jmaLayerDef.options.availableMonths.length) ? jmaLayerDef.options.availableMonths : ['2025-09', '2025-10'];
+  // 現在選択中の月 （初期値は先頭）
+  let currentJmaYearMonth = jmaYearMonth[0];
   // 各ボタン
   const addBtn = (parent, id, label, onClick) => {
     const btn = document.createElement('button');
@@ -119,14 +146,14 @@ export function menu() {
       ]
     },
     {
-      title: '地表水',
+      title: '地表水（地下水流動シミュレーションの結果）',
       items: [
         ['spinup02olf', '疎水なし'],
         ['spinup03olf', '疎水あり']
       ]
     },
     {
-      title: '地下水',
+      title: '地下水（地下水流動シミュレーションの結果）',
       items: [
         ['spinup02pm', '疎水なし'],
         ['spinup03pm', '疎水あり']
@@ -173,6 +200,11 @@ export function menu() {
         const on = getDeep(state, path);
         setBtnUI(id, on);
         emit('map:layer:visible', { id, on });
+        // jma_nowc を ON にしたタイミングで、選択中の月を通知
+        if (id === 'jma_nowc' && on) {
+          const ym = currentJmaYearMonth || jmaYearMonth[0];
+          emit('map:layer:raster:jma_nowc:setMonth', { yearMonth: ym });
+        }
       });
       btnRefs.set(id, btn);
       // 初期状態の反映
@@ -182,9 +214,10 @@ export function menu() {
     gLayers.appendChild(secBox);
   }
   // カメラ
-  addBtn(gCamera, 'flyToNasu', '那須', () => emit('map:camera:flyTo:position', {lon: 140.0, lat: 36.98, height: 62400}));
+  // addBtn(gCamera, 'flyToNasu', '那須', () => emit('map:camera:flyTo:position', {lon: 140.0, lat: 36.98, height: 62400}));
   // addBtn(gCamera, 'flyToTochigi', '栃木', () => emit('map:camera:flyTo:id', 'admin-tochigi-2019'));
   addBtn(gCamera, 'flyToTochigi', '栃木', () => emit('map:camera:flyTo:position', {lon: 139.83, lat: 36.67, height: 158000}));
+  addBtn(gCamera, 'flyToTochigi', '日本', () => emit('map:camera:flyTo:position', {lon: 135.0, lat: 35.0, height: 6000000}));
   addBtn(gCamera, 'resetView', 'ビューリセット', () => emit('map:camera:flyTo:home',{}));
   // グリッド
   const latlon = addBtn(gGrid, 'toggleLatLon', 'Lat/Lon', () => {
@@ -202,11 +235,9 @@ export function menu() {
   setBtnUIRaw(latlon, !!state.map.grid.latlon);
   setBtnUIRaw(xy, !!state.map.grid.xy);
   // 月間累積降水量 月選択
-  const jmaLayer = LAYERS.find(l => l.id === 'jma_nowc');
-  const months = (jmaLayer?.options?.availableMonths && jmaLayer.options.availableMonths.length) ? jmaLayer.options.availableMonths : ['2025-09', '2025-10'];
   const fm = document.createElement('div');
   fm.className = 'months';
-  months.forEach((ym, i) => {
+  jmaYearMonth.forEach((ym, i) => {
     const id = `month-${ym}`;
     const lab = document.createElement('label');
     lab.className = 'month-chip';

@@ -252,7 +252,7 @@ export const LAYERS = [
         items: [
           {
             type: 'line',
-            label: '地表水（疎水なし）',
+            label: '地表水（地下水流動シミュレーションの結果）（疎水なし）',
             color: '#00ffff',
             width: 1
           }
@@ -297,7 +297,7 @@ export const LAYERS = [
         items: [
           {
             type: 'line',
-            label: '地下水（疎水なし）',
+            label: '地下水（地下水流動シミュレーションの結果）（疎水なし）',
             color: '#0000ff',
             width: 1
           }
@@ -321,7 +321,7 @@ export const LAYERS = [
         items: [
           {
             type: 'line',
-            label: '地表水（疎水あり）',
+            label: '地表水（地下水流動シミュレーションの結果）（疎水あり）',
             color: '#00ffff',
             width: 1
           }
@@ -366,7 +366,7 @@ export const LAYERS = [
         items: [
           {
             type: 'line',
-            label: '地下水（疎水あり）',
+            label: '地下水（地下水流動シミュレーションの結果）（疎水あり）',
             color: '#0000ff',
             width: 1
           }
