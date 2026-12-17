@@ -34,10 +34,8 @@ export class PointGeoJSONLayer extends GeoJSONLayerBase {
       this._measureCtx = document.createElement('canvas').getContext('2d');
     }
     this._measureCtx.font = font || '16px system-ui,sans-serif';
-    // const w = Math.ceil(this._measureCtx.measureText(String(text || '')).width) + 10; // 余白込み
-    const w = Math.ceil(this._measureCtx.measureText(String(text || '')).width); // 余白なし
+    const w = Math.ceil(this._measureCtx.measureText(String(text || '')).width);
     const px = /\b(\d+)px\b/.exec(this._measureCtx.font)?.[1];
-    // const h = (px ? parseInt(px, 10) : 16) + 8; // 上下余白
     const h = (px ? parseInt(px, 10) : 16); // 上下
     return [w, h];
   }
@@ -154,7 +152,10 @@ export class PointGeoJSONLayer extends GeoJSONLayerBase {
       color = '#1976d2',
       outlineColor = '#ffffff',
       outlineWidth = 1.5,
-      labelProp = 'name'
+      labelProp = 'name',
+      labelMaxVisibleDistance = 200_000 // 200km まで表示
+      // labelFadeNear = 60_000,           // 60km で不透明1.0
+      // labelFadeFar  = 220_000           // 220km で透明0.0
     } = this.options;
     this._labels = [];
     for (const e of ds.entities.values) {
@@ -175,6 +176,9 @@ export class PointGeoJSONLayer extends GeoJSONLayerBase {
       // ラベル
       const pxProp = new Cesium.ConstantProperty(new Cesium.Cartesian2(0, 0));
       e._springPixelOffset = pxProp;
+      // 距離しきい値＆フェードを適用
+      const distanceCond = new Cesium.DistanceDisplayCondition(0.0, labelMaxVisibleDistance);
+      // const fade = new Cesium.NearFarScalar(labelFadeNear, 1.0, labelFadeFar, 0.0);
       e.label = new Cesium.LabelGraphics({
         text: txt,
         font,
@@ -186,6 +190,9 @@ export class PointGeoJSONLayer extends GeoJSONLayerBase {
         verticalOrigin: Cesium.VerticalOrigin.BASELINE, // ベースライン基準
         pixelOffset: pxProp,
         show: false,  // 初期は隠す （flyTo の邪魔をしない）
+        distanceDisplayCondition: distanceCond,
+        // translucencyByDistance: fade,
+        // pixelOffsetScaleByDistance: new Cesium.NearFarScalar(labelFadeNear, 1.0, labelFadeFar, 0.8),
         disableDepthTestDistance: Number.POSITIVE_INFINITY
       });
       // リーダー線
@@ -203,7 +210,8 @@ export class PointGeoJSONLayer extends GeoJSONLayerBase {
         width: 0.5,
         material: Cesium.Color.WHITE.withAlpha(0.85),
         clampToGround: false,
-        show: false // 初期は隠す
+        show: false,  // 初期は隠す
+        distanceDisplayCondition: distanceCond  // 高高度では自動非表示
       });
       // レイアウト対象として記録
       this._labels.push({ entity: e, text: txt, font });

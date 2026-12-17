@@ -55,18 +55,28 @@ export function menu() {
     }
   }
 
-  const setTimeControlsEnabled = (on) => {
-    tcRange.disabled = !on;
-    tcPlay.disabled  = !on;
-    tcPrev.disabled  = !on;
-    if (jmaSrc) {
-      jmaSrc.disabled = !on;
+  const setDisabled = (el, on) => {
+    if (el) {
+      el.disabled = !!on;
     }
+  };
+
+  const setText = (el, s) => {
+    if (el) {
+      el.textContent = s;
+    }
+  };
+
+  const setTimeControlsEnabled = (on) => {
+    setDisabled(tcRange, !on);
+    setDisabled(tcPlay,  !on);
+    setDisabled(tcPrev,  !on);
+    setDisabled(jmaSrc,  !on);
     if (!on) {
       // 時刻スライダーの位置は維持する
-      tcLabel.textContent = '--';
+      setText(tcLabel, '--');
     } else {
-      tcLabel.textContent = TIMES[tcCurrIdx] ? tcLabelFmt(TIMES[tcCurrIdx]) : '--';
+      setText(tcLabel, TIMES[tcCurrIdx] ? tcLabelFmt(TIMES[tcCurrIdx]) : '--');
     }
   };
 
@@ -121,9 +131,11 @@ export function menu() {
 
   const setIndex = (i, { emitEvent = true } = {}) => {
     tcCurrIdx = Math.max(0, Math.min(i, TIMES.length - 1));
-    tcRange.value = String(tcCurrIdx);
+    if (tcRange) {
+      tcRange.value = String(tcCurrIdx);
+    }
     const iso = TIMES[tcCurrIdx];
-    tcLabel.textContent = iso ? tcLabelFmt(iso) : '--';
+    setText(tcLabel, iso ? tcLabelFmt(iso) : '--');
     if (emitEvent && iso && isJmaOn()) {
       scheduleEmit(iso);  // ドラッグの負荷を下げる
     }
@@ -147,7 +159,7 @@ export function menu() {
   // 再生/停止
   const setPlaying = (on) => {
     tcPlaying = on;
-    tcPlay.textContent = on ? '⏸' : '▶︎';
+    setText(tcPlay, on ? '⏸' : '▶︎');
     if (tcTimer) {
       clearInterval(tcTimer);
       tcTimer = null;
@@ -296,9 +308,11 @@ export function menu() {
         const mode = jmaSrc.value || 'all';
         emit('map:layer:raster:jma_nowc:setMode', { mode });
         TIMES = await buildTimes(mode);
-        tcRange.min = 0;
-        tcRange.max = Math.max(0, TIMES.length - 1);
-        tcRange.step = 1;
+        if (tcRange) {
+          tcRange.min = 0;
+          tcRange.max = Math.max(0, TIMES.length - 1);
+          tcRange.step = 1;
+        }
         if (TIMES.length) {
           // 既存の tcCurrIdx を範囲内にクランプし、その時刻で表示＆通知
           const idx = Math.max(0, Math.min(tcCurrIdx, TIMES.length - 1));

@@ -5,61 +5,84 @@
   <title>Cesium Test</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <script src="https://cesium.com/downloads/cesiumjs/releases/1.133/Build/Cesium/Cesium.js"></script>
-  <link href="https://cesium.com/downloads/cesiumjs/releases/1.133/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
-  <!-- <script src="https://unpkg.com/d3@7"></script>
-  <script src="https://unpkg.com/d3fc@15/build/d3fc.js"></script> -->
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.133/Build/Cesium/Widgets/widgets.css" />
+  <!--
+  <script src="https://unpkg.com/d3@7"></script>
+  <script src="https://unpkg.com/d3fc@15/build/d3fc.js"></script>
+  -->
   <script src="https://unpkg.com/d3@7/dist/d3.min.js"></script>
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/menu.css" />
+  <link rel="stylesheet" href="css/ui-refresh.css" />
 </head>
 <body>
-  <div id="header" class="header">
-    <div id="menu" class="menu">
-      <b>レイヤ</b>
-      <button class="btn" id="toggleSpringWaterPointLayer">湧水</button>
-      <button class="btn" id="toggleSitesPointLayer">ポイント</button>
-      <button class="btn" id="toggleTochigiStreamsLineLayer">河川(栃木県)</button>
-      <button class="btn" id="toggleNakagawaStreamsLineLayer">河川(那珂川)</button>
-      <button class="btn" id="toggleTochigiWatershedPolygonLayer">流域メッシュ(栃木県)</button>
-      <button class="btn" id="toggleNakagawaWatershedPolygonLayer">流域メッシュ(那珂川)</button>
-      <button class="btn" id="toggleNakagawaWatershedLineLayer">流域ライン(那珂川)</button>
-      <button class="btn" id="toggleTochigiAdminPolygonLayer">栃木県行政区域</button>
-      <button class="btn" id="toggleSpinup02olfLineLayer">地表水(疎水なし)</button>
-      <button class="btn" id="toggleSpinup02pmLineLayer">地下水(疎水なし)</button>
-      <button class="btn" id="toggleSpinup03olfLineLayer">地表水(疎水あり)</button>
-      <button class="btn" id="toggleSpinup03pmLineLayer">地下水(疎水あり)</button>
-      <button class="btn" id="toggleJmaNowcImageLayer">高解像度降水ナウキャスト</button>
-      <span class="sep"></span>
-      <b>カメラ</b>
-      <button class="btn" id="flyToTochigi">栃木</button>
-      <button class="btn" id="flyToNasu">那須</button>
-      <button class="btn" id="resetView">ビューリセット</button>
-      <span class="sep"></span>
-      <b>グリッド表示</b>
-      <button class="btn" id="toggleLatLon">Lat/Lon</button>
-      <button class="btn" id="toggleXY">XY</button>
-      <div id="jmaCtrl" class="jmactrl">
-        <label>高解像度降水ナウキャスト 利用データ:
+  <div class="header" id="header">
+    <div class="menu" id="menu">
+      <div class="group">
+        <b>レイヤ</b>
+        <button class="btn" id="toggleSpringWaterPointLayer">湧水</button>
+        <button class="btn" id="toggleSitesPointLayer">ポイント</button>
+        <button class="btn" id="toggleTochigiStreamsLineLayer">河川(栃木県)</button>
+        <button class="btn" id="toggleNakagawaStreamsLineLayer">河川(那珂川)</button>
+        <button class="btn" id="toggleTochigiWatershedPolygonLayer">流域メッシュ(栃木県)</button>
+        <button class="btn" id="toggleNakagawaWatershedPolygonLayer">流域メッシュ(那珂川)</button>
+        <button class="btn" id="toggleNakagawaWatershedLineLayer">流域ライン(那珂川)</button>
+        <button class="btn" id="toggleTochigiAdminPolygonLayer">栃木県行政区域</button>
+        <button class="btn" id="toggleSpinup02olfLineLayer">地表水(疎水なし)</button>
+        <button class="btn" id="toggleSpinup02pmLineLayer">地下水(疎水なし)</button>
+        <button class="btn" id="toggleSpinup03olfLineLayer">地表水(疎水あり)</button>
+        <button class="btn" id="toggleSpinup03pmLineLayer">地下水(疎水あり)</button>
+        <button class="btn" id="toggleJmaNowcImageLayer">高解像度降水ナウキャスト</button>
+      </div>
+      <div class="group">
+        <b>カメラ</b>
+        <button class="btn" id="flyToTochigi">栃木</button>
+        <button class="btn" id="flyToNasu">那須</button>
+        <button class="btn" id="resetView">ビューリセット</button>
+      </div>
+      <div class="group">
+        <b>グリッド</b>
+        <button class="btn" id="toggleLatLon">Lat/Lon</button>
+        <button class="btn" id="toggleXY">XY</button>
+      </div>
+      <div class="group" id="jmaCtrl">
+        <b>ナウキャスト</b>
+        <label>利用データ:
           <select id="jmaSource">
             <option value="all" selected>全データ</option>
             <option value="live">最新（直近3時間）</option>
             <option value="local">過去（ローカル）</option>
           </select>
         </label>
-      </div>
-      <div id="timeCtrl" class="timectrl">
-        <b>日時設定</b>
-        <button id="timePrev" title="前へ">◀︎</button>
-        <button id="timePlay" title="再生/停止">▶︎</button>
-        <input id="timeRange" type="range" min="0" max="0" step="1" value="0" style="width:320px">
-        <span id="timeLabel">--</span>
+        <div id="timeCtrl" class="timectrl">
+          <b>日時</b>
+          <button id="timePrev" title="前へ">◀︎</button>
+          <button id="timePlay" title="再生/停止">▶︎</button>
+          <input id="timeRange" type="range" min="0" max="0" step="1" value="0" style="width:320px">
+          <span id="timeLabel">--</span>
+        </div>
       </div>
     </div>
   </div>
   <div id="main"></div>
   <div id="main_position">緯度 -°　経度 -°　標高 -m</div>
-  <div id="sub"></div>
-  <div id="sub_position">緯度 -°　経度 -°　標高 -m</div>
-  <script type="module" src="js/app.js"></script>
+  <!-- ヘッダー高を #main に反映 -->
+  <script>
+    (function(){
+      const root = document.documentElement;
+      const header = document.getElementById('header');
+      function applyHeaderHeight(){
+        if (!header) return;
+        const h = header.getBoundingClientRect().height;
+        root.style.setProperty('--header-h', h + 'px');
+      }
+      window.addEventListener('resize', applyHeaderHeight);
+      window.addEventListener('load', applyHeaderHeight);
+      const ro = ('ResizeObserver' in window) ? new ResizeObserver(applyHeaderHeight) : null;
+      ro && ro.observe(header);
+      applyHeaderHeight();
+    })();
+  </script>
+  <script src="js/app.js" type="module"></script>
 </body>
 </html>

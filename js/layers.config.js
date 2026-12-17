@@ -9,7 +9,11 @@ export const LAYERS = [
       font: '16px sans-serif',
       pixelSize: 12,
       color: '#7efff9ff',
-      outlineColor: '#01579b'
+      outlineColor: '#01579b',
+      // ラベル表示の距離しきい値とフェード範囲
+      labelMaxVisibleDistance: 200_000  // 200km まで表示
+      // labelFadeNear: 60_000,            // 60km で不透明 1.0
+      // labelFadeFar: 220_000             // 220km で透明 0.0
     }
   },
   {
@@ -186,7 +190,8 @@ export const LAYERS = [
     id: 'spinup02pm',
     type: 'geojson-line',
     options: {
-      url: 'dat/polyline/spinup_02o.pm.streamtraces.formatSurface.directionForward.seed5000.xy.Mapshaper-Simplify0.05-precision1e-4.json',
+      // url: 'dat/polyline/spinup_02o.pm.streamtraces.formatSurface.directionForward.seed5000.xy.Mapshaper-Simplify0.05-precision1e-4.json',
+      url: 'dat/polyline/spinup_02o.pm.0014.geojson',
       color: '#0000ff',
       width: 1,
       clampToGround: true,
@@ -234,7 +239,8 @@ export const LAYERS = [
     id: 'spinup03pm',
     type: 'geojson-line',
     options: {
-      url: 'dat/polyline/spinup_03o.pm.streamtraces.formatSurface.directionForward.seed5000.xy.Mapshaper-Simplify0.05-precision1e-4.json',
+      // url: 'dat/polyline/spinup_03o.pm.streamtraces.formatSurface.directionForward.seed5000.xy.Mapshaper-Simplify0.05-precision1e-4.json',
+      url: 'dat/polyline/spinup_03o.pm.0014.geojson',
       color: '#0000ff',
       width: 1,
       clampToGround: true,
@@ -260,7 +266,8 @@ export const LAYERS = [
     options: {
       // dateTime: '2025-09-01T00:00:00Z',  // データは UTC なので UTC ISO (末尾 Z 付き) とする
       mode: 'all',
-      localPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{dd}/{hh}/{minsec}/{z}/{x}/{y}.png',
+      // localPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{dd}/{hh}/{minsec}/{z}/{x}/{y}.png',
+      localPathTemplate: 'dat/raster/JMA/NOWC/{yyyy}/{mm}/{z}/{x}/{y}.png',
       localTimesPath: 'dat/times.json',
       liveUrlTemplate: 'https://www.jma.go.jp/bosai/jmatile/data/nowc/{YYYYMMDDhhmmss}/none/{YYYYMMDDhhmmss}/surf/hrpns/{z}/{x}/{y}.png',
       liveTimesUrl: 'https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json',

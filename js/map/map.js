@@ -23,10 +23,33 @@ export function createMap(mapRoot, { readout = null }) {
       }
     }
   });
+  // 2D の黒帯を上寄せ （上揃え） にする
+  function topAlignWorldIn2D(v) {
+    const scene = v.scene;
+    if (scene.mode !== Cesium.SceneMode.SCENE2D) {
+      return;
+    }
+    const canvas = scene.canvas;
+    const viewAR = canvas.clientWidth / canvas.clientHeight;  // 画面アスペクト比
+    const lonSpan = Cesium.Math.TWO_PI;                        // 360°
+    const latSpan = lonSpan / Math.max(1e-6, viewAR);         // 画面にフィットする緯度幅
+    const north = Cesium.Math.PI_OVER_TWO;                    // +90°
+    const south = Math.max(-Cesium.Math.PI_OVER_TWO, north - latSpan);
+    v.camera.setView({
+      destination: new Cesium.Rectangle(-Math.PI, south, Math.PI, north)
+    });
+  }
+  const reapplyTopAlign = () => {
+    if (viewer?.scene?.mode === Cesium.SceneMode.SCENE2D) {
+      topAlignWorldIn2D(viewer);
+      viewer.scene.requestRender?.();
+    }
+  };
   // 初期表示の設定
   (async () => {
     try {
       viewer.scene.morphTo2D(0);  // 2D 地図
+      topAlignWorldIn2D(viewer);  // 上寄せ
       const BASE_MAP_ASSET_ID = 3954; // Sentinel-2 の Asset ID
       const picker = viewer.baseLayerPicker?.viewModel;
       if (picker) {
@@ -64,6 +87,9 @@ export function createMap(mapRoot, { readout = null }) {
     } catch {
     }
   });
+  // 2D/3D 切替やリサイズ時にも上寄せを再適用
+  window.addEventListener('resize', reapplyTopAlign);
+  viewer.scene.morphComplete.addEventListener(reapplyTopAlign);
   // レイヤ管理
   const layerManager = new LayerManager(viewer);
   layerManager.registerMany(LAYERS);
